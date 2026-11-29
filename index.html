@@ -3096,17 +3096,22 @@
             <button type="button" class="mini-action-btn danger" id="deleteWeekBtn" onclick="deleteActiveWeek()" title="Bu haftayı kayıtlardan sil" style="display:none; padding:5px 8px;">🗑️</button>
             <button type="button" class="mini-action-btn" onclick="toggleWeekDrawer(false)" title="Hafta çubuğunu gizle" style="padding:5px 8px;">✕</button>
           </div>
-          <div id="editWeekDateBar" style="display:none; width:100%; margin-top:6px; padding-top:7px; border-top:1px solid rgba(255,255,255,.08); align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;">
-            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-              <span style="font-size:.7rem; color:var(--cyan); font-weight:750;">📆 Başlangıç Tarihi:</span>
-              <input type="date" id="editWeekStartInput" class="new-week-date-input" style="padding:4px 8px; font-size:.72rem;" onchange="updateEditWeekDatePreview()">
-              <button type="button" class="mini-action-btn" style="padding:4px 8px; font-size:.66rem;" onclick="setEditWeekDateToday()">📍 Bugün</button>
-              <span id="editWeekDatePreview" style="font-size:.68rem; color:var(--muted);"></span>
+          <div id="editWeekDateBar" style="display:none; width:100%; margin-top:8px; padding-top:8px; border-top:1px solid rgba(255,255,255,.08); flex-direction:column; gap:8px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;">
+              <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                <span style="font-size:.7rem; color:var(--cyan); font-weight:750;">📆 Sütun Tarihlerini Düzenle:</span>
+                <input type="date" id="editWeekStartInput" class="new-week-date-input" style="padding:4px 8px; font-size:.71rem;" onchange="fillEditWeekColsFromStart()" title="7 sütunu bu tarihten itibaren ardışık doldur">
+                <button type="button" class="mini-action-btn" style="padding:4px 8px; font-size:.65rem;" onclick="applyEditWeekPreset('mon_sun')" title="Pazartesi'den Pazar'a sıralı doldur">📅 Pzt–Paz</button>
+                <button type="button" class="mini-action-btn" style="padding:4px 8px; font-size:.65rem;" onclick="applyEditWeekPreset('today_7')" title="Bugünden başlayarak 7 gün doldur">📍 Bugünden 7 Gün</button>
+                <button type="button" class="mini-action-btn purple" style="padding:4px 8px; font-size:.65rem;" onclick="applyEditWeekPreset('mon_sat_today_last')" title="Pzt–Cmt + en sağ sütun bugün">⚡ Bugün Sonda (Pz)</button>
+              </div>
+              <div style="display:flex; align-items:center; gap:5px;">
+                <button type="button" class="mini-action-btn green-btn" onclick="saveEditedWeekStartDate()">✓ Kaydet</button>
+                <button type="button" class="mini-action-btn" onclick="toggleEditWeekDateBar(false)">İptal</button>
+              </div>
             </div>
-            <div style="display:flex; align-items:center; gap:5px;">
-              <button type="button" class="mini-action-btn green-btn" onclick="saveEditedWeekStartDate()">✓ Kaydet</button>
-              <button type="button" class="mini-action-btn" onclick="toggleEditWeekDateBar(false)">İptal</button>
-            </div>
+            <div id="editWeekColsGrid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(128px, 1fr)); gap:6px; width:100%;"></div>
+            <div id="editWeekDatePreview" style="font-size:.68rem; color:var(--muted);"></div>
           </div>
         </div>
         <div class="missed-tasks-banner" id="missedTasksBanner">
@@ -4508,16 +4513,16 @@
       const sel = document.getElementById("daySelect").value;
       if (sel !== "auto") return Number.parseInt(sel, 10);
       const now = new Date();
-      if (typeof activeWeekId === "string" && activeWeekId && typeof parseIsoDateLocal === "function") {
-        const start = parseIsoDateLocal(activeWeekId);
-        if (start) {
-          const todayNoon = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12, 0, 0);
-          const diffDays = Math.round((todayNoon.getTime() - start.getTime()) / 86400000);
-          if (diffDays >= 0 && diffDays < 7) return diffDays;
-          // Aktif hafta geçmiş/gelecek bir haftaysa haftanın aynı gününü eşleştir
+      if (typeof activeWeekId === "string" && activeWeekId && typeof getWeekMeta === "function") {
+        const meta = getWeekMeta(activeWeekId);
+        if (meta && Array.isArray(meta.isoDatesArr) && meta.isoDatesArr.length === 7) {
+          const todayIso = formatDateIsoLocal(now);
+          const exactIdx = meta.isoDatesArr.indexOf(todayIso);
+          if (exactIdx !== -1) return exactIdx;
           const jsDay = now.getDay();
-          const startJsDay = start.getDay();
-          return (jsDay - startJsDay + 7) % 7;
+          const jsShort3 = ["Paz", "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt"][jsDay];
+          const dowIdx = meta.short3Arr ? meta.short3Arr.indexOf(jsShort3) : -1;
+          if (dowIdx !== -1) return dowIdx;
         }
       }
       const jsDay = now.getDay();
@@ -8399,8 +8404,13 @@
       return getMondayIsoForDate(new Date());
     }
 
-    function getWeekMeta(weekId) {
+    function getWeekMeta(weekId, overrideDatesArr) {
       const start = parseIsoDateLocal(weekId) || parseIsoDateLocal(getCurrentCalendarWeekId());
+      const stored = (weeksStore && weekId && weeksStore[weekId]) ? weeksStore[weekId] : null;
+      const customRaw = Array.isArray(overrideDatesArr) && overrideDatesArr.length === 7
+        ? overrideDatesArr
+        : (stored && Array.isArray(stored.customDayDates) && stored.customDayDates.length === 7 ? stored.customDayDates : null);
+
       const aylar = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"];
       const jsShort2 = ["Pz", "Pa", "Sa", "Ça", "Pe", "Cu", "Cm"];
       const jsShort3 = ["Paz", "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt"];
@@ -8410,9 +8420,16 @@
       const shortDatesArr = [];
       const short3Arr = [];
       const fullDayNamesArr = [];
+      const isoDatesArr = [];
+      const dateObjs = [];
 
       for (let i = 0; i < 7; i++) {
-        const cur = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i, 12, 0, 0);
+        let cur = customRaw ? parseIsoDateLocal(customRaw[i]) : null;
+        if (!cur) {
+          cur = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i, 12, 0, 0);
+        }
+        dateObjs.push(cur);
+        isoDatesArr.push(formatDateIsoLocal(cur));
         const dow = cur.getDay();
         const dateStr = `${cur.getDate()} ${aylar[cur.getMonth()]}`;
         shortDatesArr.push(dateStr);
@@ -8422,16 +8439,20 @@
         dayNamesArr.push(`${jsFull[dow]} (${dateStr})`);
       }
 
-      const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6, 12, 0, 0);
-      const label = `${start.getDate()} ${aylar[start.getMonth()]} – ${end.getDate()} ${aylar[end.getMonth()]} ${end.getFullYear()}`;
-      const compactLabel = start.getMonth() === end.getMonth()
-        ? `${start.getDate()}–${end.getDate()} ${aylar[end.getMonth()]}`
-        : `${start.getDate()} ${aylar[start.getMonth()]}–${end.getDate()} ${aylar[end.getMonth()]}`;
+      const sortedObjs = [...dateObjs].sort((a, b) => a.getTime() - b.getTime());
+      const minD = sortedObjs[0];
+      const maxD = sortedObjs[sortedObjs.length - 1];
+      const label = `${minD.getDate()} ${aylar[minD.getMonth()]} – ${maxD.getDate()} ${aylar[maxD.getMonth()]} ${maxD.getFullYear()}`;
+      const compactLabel = minD.getMonth() === maxD.getMonth()
+        ? `${minD.getDate()}–${maxD.getDate()} ${aylar[maxD.getMonth()]}`
+        : `${minD.getDate()} ${aylar[minD.getMonth()]}–${maxD.getDate()} ${aylar[maxD.getMonth()]}`;
       const rangeDayNames = `${fullDayNamesArr[0]} – ${fullDayNamesArr[6]}`;
 
       return {
-        id: formatDateIsoLocal(start),
-        endId: formatDateIsoLocal(end),
+        id: weekId || formatDateIsoLocal(start),
+        endId: formatDateIsoLocal(maxD),
+        minId: formatDateIsoLocal(minD),
+        maxId: formatDateIsoLocal(maxD),
         label,
         compactLabel,
         rangeDayNames,
@@ -8439,7 +8460,8 @@
         dayNamesArr,
         shortDatesArr,
         short3Arr,
-        fullDayNamesArr
+        fullDayNamesArr,
+        isoDatesArr
       };
     }
 
@@ -8518,6 +8540,9 @@
       return {
         id: meta.id,
         label: meta.label,
+        customDayDates: (existing && Array.isArray(existing.customDayDates) && existing.customDayDates.length === 7)
+          ? [...existing.customDayDates]
+          : null,
         createdAt: (existing && existing.createdAt) ? existing.createdAt : new Date().toISOString(),
         updatedAt: new Date().toISOString(),
         lessons: [...lessons],
@@ -8648,8 +8673,8 @@
           const meta = getWeekMeta(id);
           const opt = document.createElement("option");
           opt.value = id;
-          const isCurrent = todayIso >= meta.id && todayIso <= meta.endId;
-          const tag = isCurrent ? " (Bu Hafta)" : (meta.endId < todayIso ? " (Geçmiş)" : " (Gelecek)");
+          const isCurrent = meta.isoDatesArr.includes(todayIso) || (todayIso >= meta.minId && todayIso <= meta.maxId);
+          const tag = isCurrent ? " (Bu Hafta)" : (meta.maxId < todayIso ? " (Geçmiş)" : " (Gelecek)");
           opt.textContent = `${meta.label}${tag}`;
           if (id === activeWeekId) opt.selected = true;
           sel.appendChild(opt);
@@ -8662,9 +8687,9 @@
       if (pill) {
         pill.classList.remove("past", "future");
         const activeMeta = getWeekMeta(activeWeekId || getCurrentCalendarWeekId());
-        if (todayIso >= activeMeta.id && todayIso <= activeMeta.endId) {
+        if (activeMeta.isoDatesArr.includes(todayIso) || (todayIso >= activeMeta.minId && todayIso <= activeMeta.maxId)) {
           pill.textContent = "🟢 Bu Hafta";
-        } else if (activeMeta.endId < todayIso) {
+        } else if (activeMeta.maxId < todayIso) {
           pill.textContent = "📦 Geçmiş Hafta";
           pill.classList.add("past");
         } else {
@@ -8680,6 +8705,8 @@
       updateWeekDrawerToggleLabel();
     }
 
+    let editWeekDraftDates = [];
+
     function toggleEditWeekDateBar(forceState) {
       const bar = document.getElementById("editWeekDateBar");
       const inp = document.getElementById("editWeekStartInput");
@@ -8688,58 +8715,122 @@
       const willOpen = typeof forceState === "boolean" ? forceState : !isOpen;
       bar.style.display = willOpen ? "flex" : "none";
       if (willOpen) {
-        inp.value = activeWeekId || formatDateIsoLocal(new Date());
-        updateEditWeekDatePreview();
+        const meta = getWeekMeta(activeWeekId || getCurrentCalendarWeekId());
+        editWeekDraftDates = [...meta.isoDatesArr];
+        inp.value = editWeekDraftDates[0] || formatDateIsoLocal(new Date());
+        renderEditWeekColsGrid();
       }
     }
 
-    function setEditWeekDateToday() {
-      const inp = document.getElementById("editWeekStartInput");
-      if (!inp) return;
-      inp.value = formatDateIsoLocal(new Date());
+    function renderEditWeekColsGrid() {
+      const grid = document.getElementById("editWeekColsGrid");
+      if (!grid) return;
+      const jsFull = ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"];
+      const todayIso = formatDateIsoLocal(new Date());
+      grid.innerHTML = "";
+
+      editWeekDraftDates.forEach((iso, idx) => {
+        const dObj = parseIsoDateLocal(iso) || new Date();
+        const dayLabel = jsFull[dObj.getDay()];
+        const isToday = iso === todayIso;
+        const card = document.createElement("div");
+        card.style.cssText = `display:flex; flex-direction:column; gap:4px; padding:6px 7px; border-radius:10px; border:1px solid ${isToday ? "rgba(56,189,248,.65)" : "rgba(255,255,255,.1)"}; background:${isToday ? "rgba(56,189,248,.1)" : "rgba(255,255,255,.03)"};`;
+        card.innerHTML = `
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:4px;">
+            <span style="font-size:.66rem; font-weight:750; color:${isToday ? "var(--cyan)" : "var(--text)"};">${idx + 1}. ${dayLabel}${isToday ? " · Bugün" : ""}</span>
+            <div style="display:flex; gap:2px;">
+              <button type="button" class="mini-action-btn" style="padding:1px 5px; font-size:.62rem;" onclick="swapEditWeekCols(${idx}, ${idx - 1})" ${idx === 0 ? "disabled" : ""} title="Sola al">◀</button>
+              <button type="button" class="mini-action-btn" style="padding:1px 5px; font-size:.62rem;" onclick="swapEditWeekCols(${idx}, ${idx + 1})" ${idx === 6 ? "disabled" : ""} title="Sağa al">▶</button>
+            </div>
+          </div>
+          <input type="date" class="new-week-date-input" style="padding:3px 6px; font-size:.69rem; width:100%; box-sizing:border-box;" value="${iso}" onchange="onEditWeekColDateChange(${idx}, this.value)">
+        `;
+        grid.appendChild(card);
+      });
       updateEditWeekDatePreview();
     }
 
-    function updateEditWeekDatePreview() {
+    function onEditWeekColDateChange(idx, newIso) {
+      if (!parseIsoDateLocal(newIso)) return;
+      editWeekDraftDates[idx] = newIso;
+      renderEditWeekColsGrid();
+    }
+
+    function swapEditWeekCols(i, j) {
+      if (i < 0 || j < 0 || i >= 7 || j >= 7) return;
+      const tmp = editWeekDraftDates[i];
+      editWeekDraftDates[i] = editWeekDraftDates[j];
+      editWeekDraftDates[j] = tmp;
+      renderEditWeekColsGrid();
+    }
+
+    function fillEditWeekColsFromStart() {
       const inp = document.getElementById("editWeekStartInput");
-      const prev = document.getElementById("editWeekDatePreview");
-      if (!inp || !prev) return;
-      const picked = parseIsoDateLocal(inp.value);
-      if (!picked) {
-        prev.textContent = "";
-        return;
+      if (!inp) return;
+      const start = parseIsoDateLocal(inp.value);
+      if (!start) return;
+      editWeekDraftDates = [];
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i, 12, 0, 0);
+        editWeekDraftDates.push(formatDateIsoLocal(d));
       }
-      const meta = getWeekMeta(formatDateIsoLocal(picked));
-      prev.textContent = `→ ${meta.label} (${meta.rangeDayNames})`;
+      renderEditWeekColsGrid();
+    }
+
+    function applyEditWeekPreset(preset) {
+      const inp = document.getElementById("editWeekStartInput");
+      const now = new Date();
+      const todayNoon = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12, 0, 0);
+      if (preset === "today_7") {
+        editWeekDraftDates = [];
+        for (let i = 0; i < 7; i++) {
+          const d = new Date(todayNoon.getFullYear(), todayNoon.getMonth(), todayNoon.getDate() + i, 12, 0, 0);
+          editWeekDraftDates.push(formatDateIsoLocal(d));
+        }
+      } else if (preset === "mon_sun") {
+        const base = (inp && parseIsoDateLocal(inp.value)) || todayNoon;
+        const mon = parseIsoDateLocal(getMondayIsoForDate(base));
+        editWeekDraftDates = [];
+        for (let i = 0; i < 7; i++) {
+          const d = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i, 12, 0, 0);
+          editWeekDraftDates.push(formatDateIsoLocal(d));
+        }
+      } else if (preset === "mon_sat_today_last") {
+        // Pzt–Cmt (yaklaşan/mevcut hafta) + en sağ sütunda bugün (ör. 29 Kas Pazar)
+        const dow = todayNoon.getDay();
+        const nextMonOffset = dow === 0 ? 1 : (dow === 1 ? 0 : 1 - dow);
+        const mon = new Date(todayNoon.getFullYear(), todayNoon.getMonth(), todayNoon.getDate() + nextMonOffset, 12, 0, 0);
+        editWeekDraftDates = [];
+        for (let i = 0; i < 6; i++) {
+          const d = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i, 12, 0, 0);
+          editWeekDraftDates.push(formatDateIsoLocal(d));
+        }
+        editWeekDraftDates.push(formatDateIsoLocal(todayNoon));
+      }
+      if (inp && editWeekDraftDates[0]) inp.value = editWeekDraftDates[0];
+      renderEditWeekColsGrid();
+    }
+
+    function updateEditWeekDatePreview() {
+      const prev = document.getElementById("editWeekDatePreview");
+      if (!prev || editWeekDraftDates.length !== 7) return;
+      const meta = getWeekMeta(activeWeekId || editWeekDraftDates[0], editWeekDraftDates);
+      prev.textContent = `Önizleme: ${meta.short3Arr.map((s, i) => `${s} ${meta.shortDatesArr[i]}`).join(" · ")}`;
     }
 
     function saveEditedWeekStartDate() {
-      const inp = document.getElementById("editWeekStartInput");
-      if (!inp) return;
-      const picked = parseIsoDateLocal(inp.value);
-      if (!picked) return;
-      const newWeekId = formatDateIsoLocal(picked);
+      if (!Array.isArray(editWeekDraftDates) || editWeekDraftDates.length !== 7) return;
       const oldWeekId = activeWeekId;
-      if (!oldWeekId || newWeekId === oldWeekId) {
-        toggleEditWeekDateBar(false);
-        return;
-      }
-      const newMeta = getWeekMeta(newWeekId);
-      if (weeksStore[newWeekId]) {
-        if (!confirm(`"${newMeta.label}" tarihli başka bir hafta zaten kayıtlı. Üzerine yazmak istiyor musunuz?`)) {
-          return;
-        }
-      }
+      if (!oldWeekId) return;
 
       saveCurrentWeekToStore();
       const snap = weeksStore[oldWeekId] || captureCurrentWeekSnapshot(oldWeekId);
-      snap.id = newWeekId;
+      snap.customDayDates = [...editWeekDraftDates];
+      const newMeta = getWeekMeta(oldWeekId, editWeekDraftDates);
       snap.label = newMeta.label;
       snap.updatedAt = new Date().toISOString();
 
-      delete weeksStore[oldWeekId];
-      weeksStore[newWeekId] = snap;
-      activeWeekId = newWeekId;
+      weeksStore[oldWeekId] = snap;
       persistWeeksStore();
 
       renderWeeklyHeaderDates(activeWeekId);
@@ -8748,7 +8839,7 @@
       buildDailySessions();
       updateScheduleEngine(true);
       toggleEditWeekDateBar(false);
-      showSaveNote(`📆 Hafta başlangıcı güncellendi: ${newMeta.label} (${newMeta.rangeDayNames})`);
+      showSaveNote(`📆 Sütun tarihleri güncellendi: ${newMeta.label}`);
     }
 
     function switchToWeek(targetWeekId) {
