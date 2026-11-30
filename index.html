@@ -3321,29 +3321,39 @@
       text-shadow: 0 2px 14px rgba(0, 0, 0, 0.36);
     }
 
-    /* 12) 🎵 Dinamik Müzik Kapağı (Apple Music Canlı Kapak Arka Planı · 60 FPS) */
+    /* 12) 🎵 Dinamik Müzik Kapağı (Müzik Sekmesi Gibi Kapak Blur + Yumuşak Cross-Fade) */
     @keyframes dynMusicDrift {
-      0%   { transform: translate3d(-3%, -2%, 0) scale(1.16); }
-      50%  { transform: translate3d(3%, 3%, 0) scale(1.24); }
-      100% { transform: translate3d(-3%, -2%, 0) scale(1.16); }
+      0%   { transform: translate3d(-2.5%, -2%, 0) scale(1.14); }
+      50%  { transform: translate3d(2.5%, 2.5%, 0) scale(1.22); }
+      100% { transform: translate3d(-2.5%, -2%, 0) scale(1.14); }
     }
     #dynamicMusicBg {
       display: none;
       position: fixed;
-      inset: -12%;
+      inset: -10%;
       z-index: 0;
       pointer-events: none;
       background-color: #060b16;
+      overflow: hidden;
+    }
+    #dynamicMusicBg .dyn-music-layer {
+      position: absolute;
+      inset: 0;
       background-size: cover;
       background-position: center;
-      will-change: transform, opacity;
-      transition: opacity 0.85s ease, background-image 0.9s ease;
+      opacity: 0;
+      will-change: opacity, transform;
+      transition: opacity 1.4s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #dynamicMusicBg .dyn-music-layer.active {
+      opacity: 0.68;
     }
     #dynamicMusicBg::after {
       content: "";
       position: absolute;
       inset: 0;
-      background: radial-gradient(circle at 50% 45%, rgba(4, 7, 16, 0.24) 0%, rgba(4, 7, 16, 0.62) 100%);
+      z-index: 2;
+      background: radial-gradient(circle at 50% 42%, rgba(4, 7, 16, 0.22) 0%, rgba(4, 7, 16, 0.66) 100%);
     }
     body[data-theme="dynamic_music"] {
       background: #060b16 !important;
@@ -3352,7 +3362,9 @@
     }
     body[data-theme="dynamic_music"] #dynamicMusicBg {
       display: block;
-      animation: dynMusicDrift 30s ease-in-out infinite;
+    }
+    body[data-theme="dynamic_music"] #dynamicMusicBg .dyn-music-layer {
+      animation: dynMusicDrift 34s ease-in-out infinite;
     }
     body[data-theme="dynamic_music"] .main-wrapper {
       position: relative;
@@ -3366,7 +3378,10 @@
   </style>
 </head>
 <body>
-  <div id="dynamicMusicBg" aria-hidden="true"></div>
+  <div id="dynamicMusicBg" aria-hidden="true">
+    <div class="dyn-music-layer" id="dynMusicLayerA"></div>
+    <div class="dyn-music-layer" id="dynMusicLayerB"></div>
+  </div>
 
   <main class="main-wrapper">
     <nav class="toolbar" aria-label="Görünüm menüsü">
@@ -4001,21 +4016,39 @@
     let lastDynMusicArtSig = "";
     let cachedDynMusicBlurUrl = "";
     let cachedDynMusicAccent = "";
+    let activeDynMusicLayerIdx = 0;
+
+    function crossFadeDynMusicBg(cssBgValue) {
+      const layerA = document.getElementById("dynMusicLayerA");
+      const layerB = document.getElementById("dynMusicLayerB");
+      if (!layerA || !layerB) return;
+      const incoming = activeDynMusicLayerIdx === 0 ? layerB : layerA;
+      const outgoing = activeDynMusicLayerIdx === 0 ? layerA : layerB;
+      if (outgoing.dataset.bgVal === cssBgValue && outgoing.classList.contains("active")) return;
+      incoming.style.backgroundImage = cssBgValue;
+      incoming.dataset.bgVal = cssBgValue;
+      requestAnimationFrame(() => {
+        incoming.classList.add("active");
+        outgoing.classList.remove("active");
+        activeDynMusicLayerIdx = activeDynMusicLayerIdx === 0 ? 1 : 0;
+      });
+    }
+
     window.__yksSyncDynamicMusicBg = function(artDataUrl, artSig, isPlaying) {
-      const bgEl = document.getElementById("dynamicMusicBg");
-      if (!bgEl) return;
       const isMusicTheme = document.body.dataset.theme === "dynamic_music";
       const hasArt = Boolean(artDataUrl && artDataUrl.startsWith("data:image/"));
       if (!hasArt) {
         lastDynMusicArtSig = "none";
         cachedDynMusicBlurUrl = "";
         cachedDynMusicAccent = "";
-        bgEl.style.backgroundImage = "radial-gradient(circle at 25% 25%, rgba(30, 215, 96, 0.32) 0%, transparent 52%), radial-gradient(circle at 75% 75%, rgba(10, 132, 255, 0.34) 0%, transparent 52%), linear-gradient(145deg, #060b16 0%, #0d1b2e 100%)";
+        if (isMusicTheme) {
+          crossFadeDynMusicBg("radial-gradient(circle at 25% 25%, rgba(30, 215, 96, 0.32) 0%, transparent 52%), radial-gradient(circle at 75% 75%, rgba(10, 132, 255, 0.34) 0%, transparent 52%), linear-gradient(145deg, #060b16 0%, #0d1b2e 100%)");
+        }
         return;
       }
       if (artSig && artSig === lastDynMusicArtSig && cachedDynMusicBlurUrl) {
         if (isMusicTheme) {
-          bgEl.style.backgroundImage = `url("${cachedDynMusicBlurUrl}")`;
+          crossFadeDynMusicBg(`url("${cachedDynMusicBlurUrl}")`);
           if (cachedDynMusicAccent) applyAccent(cachedDynMusicAccent, false);
         }
         return;
@@ -4024,18 +4057,19 @@
       const img = new Image();
       img.onload = () => {
         try {
-          // 28x28 minik tuval -> donanım ölçeklemesiyle SIFIR KASMA ultra yumuşak Apple Music cam bulanıklığı!
+          // 96x96 yumuşak bulanık tuval -> Müzik sekmesi kapak blur'u ile aynı ipeksi görünüm + SIFIR KASMA!
           const cv = document.createElement("canvas");
-          cv.width = 28;
-          cv.height = 28;
+          cv.width = 96;
+          cv.height = 96;
           const ctx = cv.getContext("2d");
-          ctx.drawImage(img, 0, 0, 28, 28);
-          cachedDynMusicBlurUrl = cv.toDataURL("image/jpeg", 0.72);
+          try { ctx.filter = "blur(7px) saturate(135%)"; } catch (e) {}
+          ctx.drawImage(img, -10, -10, 116, 116);
+          cachedDynMusicBlurUrl = cv.toDataURL("image/jpeg", 0.82);
 
           // Kapaktan en canlı baskın rengi çıkar (vurgu rengi uyumu için)
-          const px = ctx.getImageData(0, 0, 28, 28).data;
+          const px = ctx.getImageData(12, 12, 72, 72).data;
           let bestScore = -1, br = 56, bg = 189, bb = 248;
-          for (let i = 0; i < px.length; i += 16) {
+          for (let i = 0; i < px.length; i += 64) {
             const r = px[i], g = px[i + 1], b = px[i + 2];
             const max = Math.max(r, g, b), min = Math.min(r, g, b);
             const sat = max - min;
@@ -4046,7 +4080,6 @@
               br = r; bg = g; bb = b;
             }
           }
-          // Çok koyuysa hafif parlat ki okunaklı olsun
           const boost = Math.max(br, bg, bb) < 140 ? 1.35 : 1.05;
           const nr = Math.min(255, Math.round(br * boost));
           const ng = Math.min(255, Math.round(bg * boost));
@@ -4054,11 +4087,13 @@
           cachedDynMusicAccent = `#${[nr, ng, nb].map(v => v.toString(16).padStart(2, "0")).join("")}`;
 
           if (document.body.dataset.theme === "dynamic_music") {
-            bgEl.style.backgroundImage = `url("${cachedDynMusicBlurUrl}")`;
+            crossFadeDynMusicBg(`url("${cachedDynMusicBlurUrl}")`);
             applyAccent(cachedDynMusicAccent, false);
           }
         } catch (e) {
-          bgEl.style.backgroundImage = `url("${artDataUrl}")`;
+          if (document.body.dataset.theme === "dynamic_music") {
+            crossFadeDynMusicBg(`url("${artDataUrl}")`);
+          }
         }
       };
       img.src = artDataUrl;
