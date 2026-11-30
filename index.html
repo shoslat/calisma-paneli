@@ -3242,43 +3242,45 @@
       background: rgba(8, 12, 24, 0.52) !important;
     }
 
-    /* 11) 🧪 Dinamik Test Modu (Canlı Yüzen Işık Küreleri + Ultra Şeffaf Cam) */
+    /* 11) 🧪 Dinamik Test Modu (Kenarsız, Yavaş, İpeksi Apple Canlı Duvar Kağıdı) */
     @keyframes dynOrbFloatA {
-      0%   { transform: translate3d(-12%, -8%, 0) scale(1); }
-      33%  { transform: translate3d(28%, 16%, 0) scale(1.18); }
-      66%  { transform: translate3d(6%, 32%, 0) scale(0.94); }
-      100% { transform: translate3d(-12%, -8%, 0) scale(1); }
+      0%   { transform: translate3d(-6%, -5%, 0) scale(1.02); }
+      33%  { transform: translate3d(8%, 6%, 0) scale(1.1); }
+      66%  { transform: translate3d(2%, 9%, 0) scale(0.98); }
+      100% { transform: translate3d(-6%, -5%, 0) scale(1.02); }
     }
     @keyframes dynOrbFloatB {
-      0%   { transform: translate3d(18%, 22%, 0) scale(1.08); }
-      33%  { transform: translate3d(-22%, 4%, 0) scale(0.92); }
-      66%  { transform: translate3d(10%, -18%, 0) scale(1.2); }
-      100% { transform: translate3d(18%, 22%, 0) scale(1.08); }
+      0%   { transform: translate3d(7%, 6%, 0) scale(1.05); }
+      33%  { transform: translate3d(-8%, 2%, 0) scale(0.97); }
+      66%  { transform: translate3d(3%, -7%, 0) scale(1.12); }
+      100% { transform: translate3d(7%, 6%, 0) scale(1.05); }
     }
     body[data-theme="dynamic_test"] {
       background: #050816 !important;
       position: relative;
+      overflow-x: hidden;
     }
     body[data-theme="dynamic_test"]::before,
     body[data-theme="dynamic_test"]::after {
       content: "";
       position: fixed;
-      inset: -20%;
+      inset: -45%;
       pointer-events: none;
       z-index: 0;
       will-change: transform;
+      filter: blur(42px);
     }
     body[data-theme="dynamic_test"]::before {
       background:
-        radial-gradient(circle at 26% 24%, rgba(14, 165, 233, 0.62) 0%, transparent 42%),
-        radial-gradient(circle at 74% 68%, rgba(168, 85, 247, 0.56) 0%, transparent 44%);
-      animation: dynOrbFloatA 12s ease-in-out infinite;
+        radial-gradient(circle at 36% 36%, rgba(14, 165, 233, 0.56) 0%, rgba(14, 165, 233, 0.16) 24%, transparent 42%),
+        radial-gradient(circle at 64% 62%, rgba(168, 85, 247, 0.52) 0%, rgba(168, 85, 247, 0.14) 24%, transparent 42%);
+      animation: dynOrbFloatA 28s ease-in-out infinite;
     }
     body[data-theme="dynamic_test"]::after {
       background:
-        radial-gradient(circle at 78% 22%, rgba(236, 72, 153, 0.52) 0%, transparent 42%),
-        radial-gradient(circle at 24% 78%, rgba(45, 212, 191, 0.50) 0%, transparent 44%);
-      animation: dynOrbFloatB 15s ease-in-out infinite;
+        radial-gradient(circle at 65% 35%, rgba(236, 72, 153, 0.48) 0%, rgba(236, 72, 153, 0.12) 24%, transparent 42%),
+        radial-gradient(circle at 35% 65%, rgba(45, 212, 191, 0.46) 0%, rgba(45, 212, 191, 0.12) 24%, transparent 42%);
+      animation: dynOrbFloatB 36s ease-in-out infinite;
     }
     body[data-theme="dynamic_test"] .main-wrapper {
       position: relative;
