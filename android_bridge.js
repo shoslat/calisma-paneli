@@ -513,10 +513,14 @@
         background-size: cover;
         background-position: center;
         filter: blur(34px) saturate(1.6);
-        opacity: 0.34;
+        opacity: 0;
         transform: scale(1.22);
         pointer-events: none;
-        transition: opacity .35s;
+        will-change: opacity;
+        transition: opacity 1.1s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .yks-media-bg-blur.active {
+        opacity: 0.38;
       }
       .yks-media-head {
         width: 100%;
@@ -1099,18 +1103,25 @@
       window.__yksSyncDynamicMusicBg(hasValidArt ? st.artDataUrl : "", artSig, Boolean(st.playing));
     }
 
-    const bgBlur = document.getElementById("yksMediaBgBlur");
-    if (bgBlur) {
+    const bgBlurA = document.getElementById("yksMediaBgBlurA");
+    const bgBlurB = document.getElementById("yksMediaBgBlurB");
+    if (bgBlurA && bgBlurB) {
       if (hasValidArt) {
-        if (bgBlur.dataset.artSig !== artSig) {
-          bgBlur.style.backgroundImage = `url("${st.artDataUrl}")`;
-          bgBlur.dataset.artSig = artSig;
+        const curActive = bgBlurB.classList.contains("active") ? bgBlurB : bgBlurA;
+        const curInactive = curActive === bgBlurA ? bgBlurB : bgBlurA;
+        if (curActive.dataset.artSig !== artSig || !curActive.classList.contains("active")) {
+          curInactive.style.backgroundImage = `url("${st.artDataUrl}")`;
+          curInactive.dataset.artSig = artSig;
+          requestAnimationFrame(() => {
+            curInactive.classList.add("active");
+            curActive.classList.remove("active");
+          });
         }
-        bgBlur.style.opacity = "0.36";
       } else {
-        bgBlur.style.backgroundImage = "none";
-        bgBlur.style.opacity = "0";
-        bgBlur.dataset.artSig = "none";
+        bgBlurA.classList.remove("active");
+        bgBlurB.classList.remove("active");
+        bgBlurA.dataset.artSig = "none";
+        bgBlurB.dataset.artSig = "none";
       }
     }
 
@@ -1475,7 +1486,7 @@
     panel.id = "yksMediaPanel";
     panel.className = "yks-media-panel";
     panel.innerHTML = `
-      <div class="yks-media-bg-clip"><div class="yks-media-bg-blur" id="yksMediaBgBlur"></div></div>
+      <div class="yks-media-bg-clip"><div class="yks-media-bg-blur" id="yksMediaBgBlurA"></div><div class="yks-media-bg-blur" id="yksMediaBgBlurB"></div></div>
       <div class="yks-media-head">
         <span class="yks-out-pill" id="yksMediaOutPill"><span>Bu tablet</span></span>
         <div class="yks-media-head-btns">
