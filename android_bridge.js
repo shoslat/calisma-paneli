@@ -303,10 +303,10 @@
     if (viewportEl && viewportEl.clientWidth > 20) {
       const probe = document.createElement("span");
       probe.style.cssText =
-        "position:absolute;left:-9999px;top:0;visibility:hidden;pointer-events:none;white-space:nowrap;display:inline-block;padding:0;margin:0;border:0;";
+        "position:absolute;left:-9999px;top:0;visibility:hidden;pointer-events:none;white-space:nowrap;display:inline-block;width:auto;max-width:none;min-width:0;padding:0;margin:0;border:0;font:inherit;letter-spacing:inherit;";
       probe.textContent = text || " ";
       viewportEl.appendChild(probe);
-      const w = Math.ceil(probe.getBoundingClientRect().width || probe.scrollWidth || 0);
+      const w = Math.floor(probe.getBoundingClientRect().width || probe.scrollWidth || 0);
       viewportEl.removeChild(probe);
       if (w > 0) return w;
     }
@@ -351,8 +351,17 @@
     const cleanTitle = (titleText || "").trim() || "Medya Hazır";
     const cleanArtist = (artistText || "").trim() || " ";
 
-    const rawW = titleViewport.clientWidth || artistViewport.clientWidth || 0;
-    const W = rawW > 40 ? rawW : Math.round(isMini ? (134 * miniDockScale) : (220 * mediaPanelScale));
+    const rawW = Math.max(titleViewport.clientWidth || 0, artistViewport.clientWidth || 0);
+    // Panel veya mini bar henüz gizliyse (clientWidth === 0) yanlış küçük genişlikle kaydırmayı başlatma; sabit tut
+    if (rawW <= 40) {
+      const alignCenter = !isMini;
+      buildStaticMarqueeLine(titleViewport, cleanTitle, alignCenter);
+      buildStaticMarqueeLine(artistViewport, cleanArtist, alignCenter);
+      titleViewport.dataset.pairSig = "";
+      artistViewport.dataset.pairSig = "";
+      return;
+    }
+    const W = rawW;
 
     const titleFont = isMini
       ? `800 ${Math.round(11.5 * miniDockScale)}px system-ui, -apple-system, sans-serif`
@@ -364,9 +373,9 @@
     const tW = measureInViewportPx(titleViewport, cleanTitle, titleFont);
     const aW = measureInViewportPx(artistViewport, cleanArtist, artistFont);
 
-    // Yazı kutuya sığıyorsa sabit kalır (kaymaz); yalnızca taşan satırlar daha yavaş ve senkronize kayar
-    const titleFits = tW <= (W - 2);
-    const artistFits = aW <= (W - 2);
+    // Yazı kutuya sığıyorsa (+4px tolerans) kesinlikle sabit kalır; sadece gerçekten taşan satır kayar
+    const titleFits = tW <= (W + 4);
+    const artistFits = aW <= (W + 4);
 
     const sharedBlockW = (!titleFits && !artistFits)
       ? (Math.max(tW, aW) + 6)
@@ -1375,14 +1384,16 @@
     if (willOpen) {
       applyMediaPanelPosition();
       pollMediaStateFromAndroid();
-      setMarqueePair(
-        document.getElementById("yksMediaTitle"),
-        latestMediaState.title || "Medya Hazır",
-        document.getElementById("yksMediaArtist"),
-        latestMediaState.artist || "",
-        false,
-        true
-      );
+      requestAnimationFrame(() => {
+        setMarqueePair(
+          document.getElementById("yksMediaTitle"),
+          latestMediaState.title || "Medya Hazır",
+          document.getElementById("yksMediaArtist"),
+          latestMediaState.artist || "",
+          false,
+          true
+        );
+      });
     }
   }
 
