@@ -4039,10 +4039,38 @@
       incoming.style.backgroundImage = cssBgValue;
       incoming.dataset.bgVal = cssBgValue;
       requestAnimationFrame(() => {
-        incoming.classList.add("active");
-        outgoing.classList.remove("active");
-        activeDynMusicLayerIdx = activeDynMusicLayerIdx === 0 ? 1 : 0;
+        requestAnimationFrame(() => {
+          incoming.classList.add("active");
+          outgoing.classList.remove("active");
+          activeDynMusicLayerIdx = activeDynMusicLayerIdx === 0 ? 1 : 0;
+        });
       });
+    }
+
+    function buildFastBlurredArt(img) {
+      // 2 aşamalı donanım ölçekleme (ctx.filter kullanmadan <1ms'de pürüzsüz ipeksi blur!)
+      const c1 = document.createElement("canvas");
+      c1.width = 48; c1.height = 48;
+      const x1 = c1.getContext("2d");
+      x1.imageSmoothingEnabled = true;
+      x1.imageSmoothingQuality = "high";
+      x1.drawImage(img, 0, 0, 48, 48);
+
+      const c2 = document.createElement("canvas");
+      c2.width = 20; c2.height = 20;
+      const x2 = c2.getContext("2d");
+      x2.imageSmoothingEnabled = true;
+      x2.imageSmoothingQuality = "high";
+      x2.drawImage(c1, 0, 0, 20, 20);
+
+      const c3 = document.createElement("canvas");
+      c3.width = 64; c3.height = 64;
+      const x3 = c3.getContext("2d");
+      x3.imageSmoothingEnabled = true;
+      x3.imageSmoothingQuality = "high";
+      x3.drawImage(c2, 0, 0, 64, 64);
+
+      return { url: c3.toDataURL("image/jpeg", 0.78), sampleCtx: x1 };
     }
 
     let cachedDynMusicBtnText = "#ffffff";
@@ -4055,7 +4083,7 @@
       }
     }
 
-    window.__yksSyncDynamicMusicBg = function(artDataUrl, artSig, isPlaying) {
+    window.__yksSyncDynamicMusicBg = function(artDataUrl, artSig, isPlaying, onBlurReady) {
       const isMusicTheme = document.body.dataset.theme === "dynamic_music";
       const hasArt = Boolean(artDataUrl && artDataUrl.startsWith("data:image/"));
       if (!hasArt) {
@@ -4067,6 +4095,7 @@
           crossFadeDynMusicBg("radial-gradient(circle at 25% 25%, rgba(30, 215, 96, 0.32) 0%, transparent 52%), radial-gradient(circle at 75% 75%, rgba(10, 132, 255, 0.34) 0%, transparent 52%), linear-gradient(145deg, #060b16 0%, #0d1b2e 100%)");
           applyDynMusicAccentVars("#38bdf8", "#07101f");
         }
+        if (typeof onBlurReady === "function") onBlurReady("");
         return;
       }
       if (artSig && artSig === lastDynMusicArtSig && cachedDynMusicBlurUrl) {
@@ -4074,25 +4103,20 @@
           crossFadeDynMusicBg(`url("${cachedDynMusicBlurUrl}")`);
           if (cachedDynMusicAccent) applyDynMusicAccentVars(cachedDynMusicAccent, cachedDynMusicBtnText);
         }
+        if (typeof onBlurReady === "function") onBlurReady(cachedDynMusicBlurUrl);
         return;
       }
       lastDynMusicArtSig = artSig || String(artDataUrl.length);
       const img = new Image();
       img.onload = () => {
         try {
-          // 96x96 yumuşak bulanık tuval -> Müzik sekmesi kapak blur'u ile aynı ipeksi görünüm + SIFIR KASMA!
-          const cv = document.createElement("canvas");
-          cv.width = 96;
-          cv.height = 96;
-          const ctx = cv.getContext("2d");
-          try { ctx.filter = "blur(7px) saturate(135%)"; } catch (e) {}
-          ctx.drawImage(img, -10, -10, 116, 116);
-          cachedDynMusicBlurUrl = cv.toDataURL("image/jpeg", 0.82);
+          const res = buildFastBlurredArt(img);
+          cachedDynMusicBlurUrl = res.url;
 
           // Kapaktan en canlı baskın rengi çıkar ve koyu cam üzerinde %100 okunaklı hale getir
-          const px = ctx.getImageData(12, 12, 72, 72).data;
+          const px = res.sampleCtx.getImageData(4, 4, 40, 40).data;
           let bestScore = -1, br = 56, bg = 189, bb = 248;
-          for (let i = 0; i < px.length; i += 64) {
+          for (let i = 0; i < px.length; i += 32) {
             const r = px[i], g = px[i + 1], b = px[i + 2];
             const max = Math.max(r, g, b), min = Math.min(r, g, b);
             const sat = max - min;
@@ -4103,7 +4127,6 @@
               br = r; bg = g; bb = b;
             }
           }
-          // Koyu renkleri beyaza yaklaştırarak koyu arka planda okunabilirliği garanti et (min parlaklık ~155)
           let nr = br, ng = bg, nb = bb;
           let lum = 0.299 * nr + 0.587 * ng + 0.114 * nb;
           if (lum < 155) {
@@ -4114,17 +4137,18 @@
             lum = 0.299 * nr + 0.587 * ng + 0.114 * nb;
           }
           cachedDynMusicAccent = `#${[nr, ng, nb].map(v => Math.max(0, Math.min(255, v)).toString(16).padStart(2, "0")).join("")}`;
-          // Açık/parlak vurgu renginde buton yazısı koyu (#070b14), orta-canlı tonda saf beyaz (#ffffff)
           cachedDynMusicBtnText = lum > 184 ? "#070b14" : "#ffffff";
 
           if (document.body.dataset.theme === "dynamic_music") {
             crossFadeDynMusicBg(`url("${cachedDynMusicBlurUrl}")`);
             applyDynMusicAccentVars(cachedDynMusicAccent, cachedDynMusicBtnText);
           }
+          if (typeof onBlurReady === "function") onBlurReady(cachedDynMusicBlurUrl);
         } catch (e) {
           if (document.body.dataset.theme === "dynamic_music") {
             crossFadeDynMusicBg(`url("${artDataUrl}")`);
           }
+          if (typeof onBlurReady === "function") onBlurReady(artDataUrl);
         }
       };
       img.src = artDataUrl;

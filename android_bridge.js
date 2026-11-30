@@ -512,15 +512,14 @@
         inset: 0;
         background-size: cover;
         background-position: center;
-        filter: blur(34px) saturate(1.6);
         opacity: 0;
-        transform: scale(1.22);
+        transform: scale(1.16);
         pointer-events: none;
         will-change: opacity;
         transition: opacity 1.1s cubic-bezier(0.22, 1, 0.36, 1);
       }
       .yks-media-bg-blur.active {
-        opacity: 0.38;
+        opacity: 0.44;
       }
       .yks-media-head {
         width: 100%;
@@ -1099,22 +1098,21 @@
       sig: artSig,
       playing: Boolean(st.playing)
     };
-    if (typeof window.__yksSyncDynamicMusicBg === "function") {
-      window.__yksSyncDynamicMusicBg(hasValidArt ? st.artDataUrl : "", artSig, Boolean(st.playing));
-    }
-
-    const bgBlurA = document.getElementById("yksMediaBgBlurA");
-    const bgBlurB = document.getElementById("yksMediaBgBlurB");
-    if (bgBlurA && bgBlurB) {
-      if (hasValidArt) {
+    const updatePanelBlurLayers = (blurUrl) => {
+      const bgBlurA = document.getElementById("yksMediaBgBlurA");
+      const bgBlurB = document.getElementById("yksMediaBgBlurB");
+      if (!bgBlurA || !bgBlurB) return;
+      if (hasValidArt && blurUrl) {
         const curActive = bgBlurB.classList.contains("active") ? bgBlurB : bgBlurA;
         const curInactive = curActive === bgBlurA ? bgBlurB : bgBlurA;
         if (curActive.dataset.artSig !== artSig || !curActive.classList.contains("active")) {
-          curInactive.style.backgroundImage = `url("${st.artDataUrl}")`;
+          curInactive.style.backgroundImage = `url("${blurUrl}")`;
           curInactive.dataset.artSig = artSig;
           requestAnimationFrame(() => {
-            curInactive.classList.add("active");
-            curActive.classList.remove("active");
+            requestAnimationFrame(() => {
+              curInactive.classList.add("active");
+              curActive.classList.remove("active");
+            });
           });
         }
       } else {
@@ -1123,6 +1121,12 @@
         bgBlurA.dataset.artSig = "none";
         bgBlurB.dataset.artSig = "none";
       }
+    };
+
+    if (typeof window.__yksSyncDynamicMusicBg === "function") {
+      window.__yksSyncDynamicMusicBg(hasValidArt ? st.artDataUrl : "", artSig, Boolean(st.playing), updatePanelBlurLayers);
+    } else {
+      updatePanelBlurLayers(hasValidArt ? st.artDataUrl : "");
     }
 
     function applyArtworkToContainer(container, sig, dataUrl) {
