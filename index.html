@@ -3218,15 +3218,13 @@
       box-shadow: inset 0 1px 0 rgba(255,255,255,0.34), 0 4px 18px rgba(217, 70, 239, 0.38) !important;
     }
 
-    /* TÜM DİNAMİK TEMALARDA KRİSTAL ŞEFFAF CAM (APPLE LIQUID GLASS) */
+    /* TÜM DİNAMİK TEMALARDA KRİSTAL ŞEFFAF CAM (SIFIR KASMA · 60/120 FPS) */
     body[data-theme^="dynamic_"] .glass-card,
     body[data-theme^="dynamic_"] .mini-glass {
-      background: linear-gradient(145deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.035) 55%, rgba(255, 255, 255, 0.07) 100%) !important;
-      backdrop-filter: blur(18px) saturate(165%) !important;
-      -webkit-backdrop-filter: blur(18px) saturate(165%) !important;
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.035) 55%, rgba(255, 255, 255, 0.075) 100%) !important;
       border: 1px solid rgba(255, 255, 255, 0.22) !important;
       box-shadow:
-        0 18px 44px rgba(0, 0, 0, 0.36),
+        0 16px 38px rgba(0, 0, 0, 0.34),
         inset 0 1px 1px rgba(255, 255, 255, 0.34),
         inset 0 -1px 1px rgba(255, 255, 255, 0.09) !important;
     }
@@ -3243,15 +3241,13 @@
       border-color: rgba(255, 255, 255, 0.16) !important;
     }
     body[data-theme^="dynamic_"] th {
-      background: rgba(10, 14, 28, 0.38) !important;
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
+      background: rgba(10, 14, 28, 0.42) !important;
     }
     body[data-theme^="dynamic_"] .editable-table td.lesson-title {
-      background: rgba(10, 14, 28, 0.34) !important;
+      background: rgba(10, 14, 28, 0.36) !important;
     }
 
-    /* 11) 🧪 Dinamik Test Modu (Kenarsız, Yavaş, Kristal Şeffaf Apple VisionOS Camı) */
+    /* 11) 🧪 Dinamik Test Modu (Kenarsız, Yavaş, Sıfır Kasma Kristal Cam) */
     @keyframes dynOrbFloatA {
       0%   { transform: translate3d(-6%, -5%, 0) scale(1.02); }
       33%  { transform: translate3d(8%, 6%, 0) scale(1.1); }
@@ -3277,18 +3273,17 @@
       pointer-events: none;
       z-index: 0;
       will-change: transform;
-      filter: blur(42px);
     }
     body[data-theme="dynamic_test"]::before {
       background:
-        radial-gradient(circle at 36% 36%, rgba(14, 165, 233, 0.56) 0%, rgba(14, 165, 233, 0.16) 24%, transparent 42%),
-        radial-gradient(circle at 64% 62%, rgba(168, 85, 247, 0.52) 0%, rgba(168, 85, 247, 0.14) 24%, transparent 42%);
+        radial-gradient(circle at 36% 36%, rgba(14, 165, 233, 0.50) 0%, rgba(14, 165, 233, 0.22) 18%, rgba(14, 165, 233, 0.05) 34%, transparent 48%),
+        radial-gradient(circle at 64% 62%, rgba(168, 85, 247, 0.46) 0%, rgba(168, 85, 247, 0.20) 18%, rgba(168, 85, 247, 0.05) 34%, transparent 48%);
       animation: dynOrbFloatA 28s ease-in-out infinite;
     }
     body[data-theme="dynamic_test"]::after {
       background:
-        radial-gradient(circle at 65% 35%, rgba(236, 72, 153, 0.48) 0%, rgba(236, 72, 153, 0.12) 24%, transparent 42%),
-        radial-gradient(circle at 35% 65%, rgba(45, 212, 191, 0.46) 0%, rgba(45, 212, 191, 0.12) 24%, transparent 42%);
+        radial-gradient(circle at 65% 35%, rgba(236, 72, 153, 0.42) 0%, rgba(236, 72, 153, 0.18) 18%, rgba(236, 72, 153, 0.04) 34%, transparent 48%),
+        radial-gradient(circle at 35% 65%, rgba(45, 212, 191, 0.40) 0%, rgba(45, 212, 191, 0.16) 18%, rgba(45, 212, 191, 0.04) 34%, transparent 48%);
       animation: dynOrbFloatB 36s ease-in-out infinite;
     }
     body[data-theme="dynamic_test"] .main-wrapper {
@@ -3297,12 +3292,10 @@
     }
     body[data-theme="dynamic_test"] .glass-card,
     body[data-theme="dynamic_test"] .mini-glass {
-      background: linear-gradient(145deg, rgba(255, 255, 255, 0.13) 0%, rgba(255, 255, 255, 0.03) 52%, rgba(255, 255, 255, 0.08) 100%) !important;
-      backdrop-filter: blur(22px) saturate(185%) brightness(1.06) !important;
-      -webkit-backdrop-filter: blur(22px) saturate(185%) brightness(1.06) !important;
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.035) 52%, rgba(255, 255, 255, 0.085) 100%) !important;
       border: 1px solid rgba(255, 255, 255, 0.30) !important;
       box-shadow:
-        0 20px 48px rgba(0, 0, 0, 0.34),
+        0 18px 42px rgba(0, 0, 0, 0.32),
         inset 0 1px 1.5px rgba(255, 255, 255, 0.46),
         inset 0 -1px 1px rgba(255, 255, 255, 0.14) !important;
     }
@@ -3320,7 +3313,7 @@
     }
     body[data-theme="dynamic_test"] th,
     body[data-theme="dynamic_test"] .editable-table td.lesson-title {
-      background: rgba(12, 16, 32, 0.28) !important;
+      background: rgba(12, 16, 32, 0.30) !important;
     }
     body[data-theme="dynamic_test"] .live-clock,
     body[data-theme="dynamic_test"] .big-digit,
