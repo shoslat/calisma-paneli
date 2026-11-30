@@ -1629,8 +1629,16 @@
       setMiniDockPinned(false);
     });
 
-    document.getElementById("yksMediaShuffleBtn").addEventListener("click", () => window.AndroidApp.mediaAction("shuffle"));
-    document.getElementById("yksMediaLikeBtn").addEventListener("click", () => window.AndroidApp.mediaAction("like"));
+    document.getElementById("yksMediaShuffleBtn").addEventListener("click", () => {
+      latestMediaState.shuffleActive = !latestMediaState.shuffleActive;
+      renderMediaUI();
+      window.AndroidApp.mediaAction("shuffle");
+    });
+    document.getElementById("yksMediaLikeBtn").addEventListener("click", () => {
+      latestMediaState.liked = !latestMediaState.liked;
+      renderMediaUI();
+      window.AndroidApp.mediaAction("like");
+    });
     document.getElementById("yksMediaPrevBtn").addEventListener("click", () => window.AndroidApp.mediaAction("prev"));
     document.getElementById("yksMediaPlayBtn").addEventListener("click", () => window.AndroidApp.mediaAction("play_pause"));
     document.getElementById("yksMediaNextBtn").addEventListener("click", () => window.AndroidApp.mediaAction("next"));
