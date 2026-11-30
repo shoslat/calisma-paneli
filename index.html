@@ -2840,6 +2840,240 @@
       gap: 10px;
       width: 100%;
     }
+
+    /* =========================================================
+       AMOLED BLACK — APPLE iOS TARZI BUTONLAR
+       ========================================================= */
+    body[data-theme="amoled"] .pill-btn,
+    body[data-theme="amoled"] .mini-action-btn,
+    body[data-theme="amoled"] .lock-toggle-btn,
+    body[data-theme="amoled"] .toolbar-btn,
+    body[data-theme="amoled"] .mini-icon,
+    body[data-theme="amoled"] .week-nav-btn,
+    body[data-theme="amoled"] .time-select,
+    body[data-theme="amoled"] .day-select,
+    body[data-theme="amoled"] .check-btn,
+    body[data-theme="amoled"] .cell-check {
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease, border-color 0.2s ease, filter 0.16s ease !important;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body[data-theme="amoled"] .pill-btn {
+      border-radius: 999px !important;
+      font-weight: 600 !important;
+      letter-spacing: -0.012em !important;
+    }
+
+    body[data-theme="amoled"] .pill-btn:not(.primary) {
+      background: linear-gradient(180deg, rgba(58, 58, 60, 0.92) 0%, rgba(44, 44, 46, 0.96) 100%) !important;
+      border: 1px solid rgba(255, 255, 255, 0.14) !important;
+      color: #ffffff !important;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 2px 10px rgba(0, 0, 0, 0.45) !important;
+    }
+
+    body[data-theme="amoled"] .pill-btn.primary,
+    body[data-theme="amoled"] .mini-action-btn.accent {
+      background: linear-gradient(180deg, #0a84ff 0%, #0071e3 100%) !important;
+      border: 1px solid rgba(255, 255, 255, 0.22) !important;
+      color: #ffffff !important;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), 0 4px 16px rgba(10, 132, 255, 0.38) !important;
+    }
+
+    body[data-theme="amoled"] .mini-action-btn,
+    body[data-theme="amoled"] .lock-toggle-btn,
+    body[data-theme="amoled"] .week-nav-btn,
+    body[data-theme="amoled"] .time-select,
+    body[data-theme="amoled"] .day-select {
+      border-radius: 12px !important;
+      background: rgba(44, 44, 46, 0.88) !important;
+      border: 1px solid rgba(255, 255, 255, 0.13) !important;
+      color: #f5f5f7 !important;
+      font-weight: 600 !important;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
+    }
+
+    body[data-theme="amoled"] .mini-action-btn.cyan-btn {
+      background: rgba(10, 132, 255, 0.2) !important;
+      border-color: rgba(100, 210, 255, 0.34) !important;
+      color: #64d2ff !important;
+    }
+
+    body[data-theme="amoled"] .mini-action-btn.green-btn {
+      background: rgba(48, 209, 88, 0.2) !important;
+      border-color: rgba(48, 209, 88, 0.36) !important;
+      color: #30d158 !important;
+    }
+
+    body[data-theme="amoled"] .mini-action-btn.purple {
+      background: rgba(191, 90, 242, 0.2) !important;
+      border-color: rgba(191, 90, 242, 0.36) !important;
+      color: #da8fff !important;
+    }
+
+    body[data-theme="amoled"] .mini-action-btn.danger {
+      background: rgba(255, 69, 58, 0.2) !important;
+      border-color: rgba(255, 69, 58, 0.36) !important;
+      color: #ff6961 !important;
+    }
+
+    body[data-theme="amoled"] .toolbar-btn,
+    body[data-theme="amoled"] .mini-icon {
+      border-radius: 50% !important;
+      background: rgba(44, 44, 46, 0.9) !important;
+      border: 1px solid rgba(255, 255, 255, 0.15) !important;
+      color: #f5f5f7 !important;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 3px 12px rgba(0, 0, 0, 0.5) !important;
+    }
+
+    body[data-theme="amoled"] .check-btn,
+    body[data-theme="amoled"] .cell-check {
+      border-radius: 50% !important;
+    }
+
+    body[data-theme="amoled"] .check-btn.checked,
+    body[data-theme="amoled"] .editable-td.cell-done .cell-check {
+      background: #30d158 !important;
+      border-color: #30d158 !important;
+      color: #000000 !important;
+      box-shadow: 0 2px 10px rgba(48, 209, 88, 0.4) !important;
+    }
+
+    body[data-theme="amoled"] .pill-btn:active,
+    body[data-theme="amoled"] .mini-action-btn:active,
+    body[data-theme="amoled"] .lock-toggle-btn:active,
+    body[data-theme="amoled"] .toolbar-btn:active,
+    body[data-theme="amoled"] .mini-icon:active,
+    body[data-theme="amoled"] .week-nav-btn:active {
+      transform: scale(0.95) !important;
+      filter: brightness(1.16) !important;
+    }
+
+    /* =========================================================
+       DİNAMİK TEMA SEÇENEKLERİ (60 FPS GPU DOSTU)
+       ========================================================= */
+    @keyframes dynNebulaFlow {
+      0%   { background-position: 0% 50%; }
+      50%  { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    @keyframes dynPulseAura {
+      0%, 100% { box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.16); }
+      50%      { box-shadow: 0 16px 42px rgba(56, 189, 248, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.24); }
+    }
+
+    /* 1) Dinamik Gün Döngüsü (Saate Göre Otomatik Renk) */
+    body[data-theme="dynamic_daycycle"] {
+      transition: background 1.2s ease, color 0.5s ease;
+    }
+    body[data-theme="dynamic_daycycle"][data-day-phase="morning"] {
+      background:
+        radial-gradient(circle at 15% 8%, rgba(56, 189, 248, 0.34) 0%, transparent 48%),
+        radial-gradient(circle at 86% 14%, rgba(251, 191, 36, 0.26) 0%, transparent 46%),
+        linear-gradient(155deg, #071324 0%, #0e1d36 55%, #070d19 100%) !important;
+    }
+    body[data-theme="dynamic_daycycle"][data-day-phase="day"] {
+      background:
+        radial-gradient(circle at 18% 6%, rgba(45, 212, 191, 0.32) 0%, transparent 46%),
+        radial-gradient(circle at 85% 90%, rgba(59, 130, 246, 0.30) 0%, transparent 50%),
+        linear-gradient(155deg, #06131f 0%, #0b2033 52%, #060e18 100%) !important;
+    }
+    body[data-theme="dynamic_daycycle"][data-day-phase="evening"] {
+      background:
+        radial-gradient(circle at 18% 10%, rgba(251, 146, 60, 0.34) 0%, transparent 48%),
+        radial-gradient(circle at 84% 84%, rgba(168, 85, 247, 0.32) 0%, transparent 50%),
+        linear-gradient(155deg, #160c1f 0%, #1d112b 52%, #0c0713 100%) !important;
+    }
+    body[data-theme="dynamic_daycycle"][data-day-phase="night"] {
+      background:
+        radial-gradient(circle at 20% 10%, rgba(99, 102, 241, 0.28) 0%, transparent 48%),
+        radial-gradient(circle at 82% 88%, rgba(56, 189, 248, 0.18) 0%, transparent 48%),
+        linear-gradient(155deg, #03050c 0%, #080d1e 55%, #020308 100%) !important;
+    }
+    body[data-theme="dynamic_daycycle"] .glass-card,
+    body[data-theme="dynamic_daycycle"] .mini-glass {
+      background: rgba(14, 20, 36, 0.78) !important;
+      border: 1px solid rgba(255, 255, 255, 0.16) !important;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.16) !important;
+    }
+
+    /* 2) Dinamik Nebula (Canlı Kozmik Akış) */
+    body[data-theme="dynamic_nebula"] {
+      background: linear-gradient(125deg, #060919 0%, #150d2e 25%, #071e2d 50%, #1d0c28 75%, #060919 100%) !important;
+      background-size: 320% 320% !important;
+      animation: dynNebulaFlow 22s ease-in-out infinite !important;
+    }
+    body[data-theme="dynamic_nebula"] .glass-card,
+    body[data-theme="dynamic_nebula"] .mini-glass {
+      background: linear-gradient(145deg, rgba(18, 16, 40, 0.80), rgba(9, 13, 28, 0.84)) !important;
+      border: 1px solid rgba(192, 132, 252, 0.24) !important;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
+    }
+    body[data-theme="dynamic_nebula"] .pill-btn.primary {
+      background: linear-gradient(135deg, #a855f7 0%, #38bdf8 100%) !important;
+      border: 1px solid rgba(255, 255, 255, 0.25) !important;
+      color: #ffffff !important;
+      border-radius: 999px !important;
+    }
+
+    /* 3) Dinamik Liquid Pulse (Canlı iOS Cam Akışı) */
+    body[data-theme="dynamic_liquid"] {
+      background: linear-gradient(135deg, #071226 0%, #13254f 28%, #0c2c3c 55%, #1d1b49 82%, #071226 100%) !important;
+      background-size: 280% 280% !important;
+      animation: dynNebulaFlow 18s ease-in-out infinite !important;
+    }
+    body[data-theme="dynamic_liquid"] .glass-card,
+    body[data-theme="dynamic_liquid"] .mini-glass {
+      background: linear-gradient(135deg, rgba(24, 38, 76, 0.78) 0%, rgba(12, 20, 44, 0.74) 100%) !important;
+      border: 1px solid rgba(255, 255, 255, 0.24) !important;
+      animation: dynPulseAura 8s ease-in-out infinite !important;
+    }
+    body[data-theme="dynamic_liquid"] .pill-btn {
+      border-radius: 999px !important;
+    }
+    body[data-theme="dynamic_liquid"] .pill-btn.primary {
+      background: linear-gradient(180deg, #0a84ff 0%, #0066cc 100%) !important;
+      border: 1px solid rgba(255, 255, 255, 0.3) !important;
+      color: #ffffff !important;
+      box-shadow: 0 6px 20px rgba(10, 132, 255, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
+    }
+
+    /* 4) Dinamik Odak Modu (Oturum / Mola / Boşta Otomatik Tepki) */
+    body[data-theme="dynamic_focus"] {
+      transition: background 0.9s ease !important;
+    }
+    body[data-theme="dynamic_focus"][data-focus-phase="study"] {
+      background:
+        radial-gradient(circle at 18% 8%, rgba(14, 165, 233, 0.34) 0%, transparent 48%),
+        radial-gradient(circle at 85% 90%, rgba(59, 130, 246, 0.24) 0%, transparent 48%),
+        #040a14 !important;
+    }
+    body[data-theme="dynamic_focus"][data-focus-phase="break"] {
+      background:
+        radial-gradient(circle at 18% 8%, rgba(52, 211, 153, 0.34) 0%, transparent 48%),
+        radial-gradient(circle at 85% 90%, rgba(16, 185, 129, 0.24) 0%, transparent 48%),
+        #04120d !important;
+    }
+    body[data-theme="dynamic_focus"][data-focus-phase="idle"],
+    body[data-theme="dynamic_focus"]:not([data-focus-phase]) {
+      background:
+        radial-gradient(circle at 20% 8%, rgba(139, 92, 246, 0.28) 0%, transparent 48%),
+        radial-gradient(circle at 85% 90%, rgba(99, 102, 241, 0.2) 0%, transparent 48%),
+        #080714 !important;
+    }
+    body[data-theme="dynamic_focus"] .glass-card,
+    body[data-theme="dynamic_focus"] .mini-glass {
+      background: rgba(12, 16, 26, 0.82) !important;
+      border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    }
+    body[data-theme="dynamic_focus"][data-focus-phase="study"] .status-banner {
+      border-color: rgba(56, 189, 248, 0.42) !important;
+      box-shadow: 0 10px 28px rgba(14, 165, 233, 0.16) !important;
+    }
+    body[data-theme="dynamic_focus"][data-focus-phase="break"] .status-banner {
+      border-color: rgba(52, 211, 153, 0.45) !important;
+      box-shadow: 0 10px 28px rgba(16, 185, 129, 0.18) !important;
+    }
   </style>
 </head>
 <body>
@@ -2854,14 +3088,22 @@
       <div class="settings-row">
         <label for="themePreset">Tema Seçimi</label>
         <select id="themePreset" class="theme-select">
-          <option value="amoled">AMOLED Black (Saf Siyah)</option>
-          <option value="obsidiangold">👑 Obsidian Gold (Siyah &amp; Altın)</option>
-          <option value="aurora">🌌 Aurora Borealis (Kuzey Işıkları)</option>
-          <option value="crimsoncarbon">🏎️ Crimson Carbon (Karbon &amp; Kızıl)</option>
-          <option value="tokyosakura">🌸 Tokyo Sakura (Gece Sakurası)</option>
-          <option value="matrixterminal">💻 Matrix Terminal (Siber Zümrüt)</option>
-          <option value="arcticfrost">🧊 Arctic Frost (Buzul Açık Tema)</option>
-          <option value="liquidglass">Liquid Glass (iOS 26 Cam)</option>
+          <optgroup label="🎨 Klasik Temalar">
+            <option value="amoled">AMOLED Black (Saf Siyah · iOS Buton)</option>
+            <option value="obsidiangold">👑 Obsidian Gold (Siyah &amp; Altın)</option>
+            <option value="aurora">🌌 Aurora Borealis (Kuzey Işıkları)</option>
+            <option value="crimsoncarbon">🏎️ Crimson Carbon (Karbon &amp; Kızıl)</option>
+            <option value="tokyosakura">🌸 Tokyo Sakura (Gece Sakurası)</option>
+            <option value="matrixterminal">💻 Matrix Terminal (Siber Zümrüt)</option>
+            <option value="arcticfrost">🧊 Arctic Frost (Buzul Açık Tema)</option>
+            <option value="liquidglass">Liquid Glass (iOS 26 Cam)</option>
+          </optgroup>
+          <optgroup label="✨ Dinamik Temalar">
+            <option value="dynamic_daycycle">🌅 Dinamik Gün Döngüsü (Saate Göre)</option>
+            <option value="dynamic_nebula">🌌 Dinamik Nebula (Canlı Akış)</option>
+            <option value="dynamic_liquid">🫧 Dinamik Liquid Pulse (iOS Cam Akışı)</option>
+            <option value="dynamic_focus">⚡ Dinamik Odak Modu (Oturum / Mola)</option>
+          </optgroup>
         </select>
       </div>
       <div class="settings-row">
@@ -3443,8 +3685,46 @@
       tokyosakura: { bg: "#0d0817", card: "#19102b", inner: "#120c20", text: "#fdf2f8", muted: "#b8a3cc", accent: "#ff70a6", richBg: true },
       matrixterminal: { bg: "#020a05", card: "#06170d", inner: "#041008", text: "#e6fff2", muted: "#6ea88a", accent: "#00ff88", richBg: true },
       arcticfrost: { bg: "#eaf2fb", card: "#ffffff", inner: "#f8fbff", text: "#0f172a", muted: "#64748b", accent: "#2563eb", richBg: true },
-      liquidglass: { bg: "#060b19", card: "rgba(255,255,255,0.08)", inner: "rgba(255,255,255,0.05)", text: "#ffffff", muted: "rgba(235,243,255,0.72)", accent: "#8ab4f8", richBg: true }
+      liquidglass: { bg: "#060b19", card: "rgba(255,255,255,0.08)", inner: "rgba(255,255,255,0.05)", text: "#ffffff", muted: "rgba(235,243,255,0.72)", accent: "#8ab4f8", richBg: true },
+      dynamic_daycycle: { bg: "#071324", card: "rgba(14,20,36,0.78)", inner: "rgba(9,14,26,0.75)", text: "#f8fafc", muted: "#94a3b8", accent: "#38bdf8", richBg: true, dynamic: true },
+      dynamic_nebula: { bg: "#08091a", card: "rgba(18,16,40,0.8)", inner: "rgba(10,12,28,0.8)", text: "#f8fafc", muted: "#a5b4fc", accent: "#c084fc", richBg: true, dynamic: true },
+      dynamic_liquid: { bg: "#071226", card: "rgba(24,38,76,0.78)", inner: "rgba(12,20,44,0.74)", text: "#ffffff", muted: "rgba(226,238,255,0.76)", accent: "#0a84ff", richBg: true, dynamic: true },
+      dynamic_focus: { bg: "#040a14", card: "rgba(12,16,26,0.82)", inner: "rgba(8,11,19,0.82)", text: "#f8fafc", muted: "#94a3b8", accent: "#38bdf8", richBg: true, dynamic: true }
     };
+
+    function syncDynamicThemeState(forceAccent = false) {
+      const activeTheme = document.body.dataset.theme;
+      if (activeTheme === "dynamic_daycycle") {
+        const h = new Date().getHours();
+        let phase = "night";
+        let accent = "#818cf8";
+        let metaBg = "#03050c";
+        if (h >= 6 && h < 12) {
+          phase = "morning"; accent = "#38bdf8"; metaBg = "#071324";
+        } else if (h >= 12 && h < 17) {
+          phase = "day"; accent = "#2dd4bf"; metaBg = "#06131f";
+        } else if (h >= 17 && h < 21) {
+          phase = "evening"; accent = "#fb923c"; metaBg = "#160c1f";
+        }
+        const changed = document.body.dataset.dayPhase !== phase;
+        document.body.dataset.dayPhase = phase;
+        if (changed || forceAccent) {
+          applyAccent(accent, false);
+          const themeMeta = document.querySelector('meta[name="theme-color"]');
+          if (themeMeta) themeMeta.setAttribute("content", metaBg);
+        }
+      } else if (activeTheme === "dynamic_focus") {
+        const phase = document.body.dataset.focusPhase || "idle";
+        const accent = phase === "study" ? "#38bdf8" : (phase === "break" ? "#34d399" : "#a78bfa");
+        const metaBg = phase === "study" ? "#040a14" : (phase === "break" ? "#04120d" : "#080714");
+        if (forceAccent || document.body.dataset.lastFocusAccent !== accent) {
+          document.body.dataset.lastFocusAccent = accent;
+          applyAccent(accent, false);
+          const themeMeta = document.querySelector('meta[name="theme-color"]');
+          if (themeMeta) themeMeta.setAttribute("content", metaBg);
+        }
+      }
+    }
 
     const themePresetSelect = document.getElementById("themePreset");
     function setTheme(name, save = true) {
@@ -3470,7 +3750,9 @@
           applyAccent(preset.accent, true);
         }
       }
+      syncDynamicThemeState(true);
     }
+    setInterval(() => syncDynamicThemeState(false), 60000);
     themePresetSelect.addEventListener("change", () => setTheme(themePresetSelect.value));
     setTheme(safeStorage.getItem("lg_theme") || "amoled", false);
 
@@ -5521,6 +5803,16 @@
       } else {
         setTextIfChanged(statusMain, nextUnfinished ? `Sıradaki: ${getOturumDisplayTitle(nextUnfinished)}` : "Tüm oturumlar tamamlandı / Plan dışı saat");
         setTextIfChanged(statusCountdown, "Molaya Geç veya Derse Geç butonlarıyla istediğiniz an başlatabilirsiniz.");
+      }
+      let liveFocusPhase = "idle";
+      if (manualPhaseOverride === "mola" || (manualPhaseOverride !== "oturum" && activeIndex !== -1 && dynamicSchedule[activeIndex] && dynamicSchedule[activeIndex].type === "mola")) {
+        liveFocusPhase = "break";
+      } else if (manualPhaseOverride === "oturum" || (activeIndex !== -1 && dynamicSchedule[activeIndex] && dynamicSchedule[activeIndex].type !== "mola") || Boolean(swInt)) {
+        liveFocusPhase = "study";
+      }
+      if (document.body.dataset.focusPhase !== liveFocusPhase) {
+        document.body.dataset.focusPhase = liveFocusPhase;
+        if (typeof syncDynamicThemeState === "function") syncDynamicThemeState(false);
       }
       if (typeof updateSwLessonLiveBadge === "function") {
         updateSwLessonLiveBadge();
