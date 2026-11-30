@@ -215,7 +215,10 @@
     pin: `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="13" width="18" height="7" rx="3.5"/><path d="M8 7l4-4 4 4"/><line x1="12" y1="3" x2="12" y2="10"/></svg>`,
     grip: `<svg viewBox="0 0 14 24" fill="currentColor"><circle cx="4" cy="6" r="1.5"/><circle cx="10" cy="6" r="1.5"/><circle cx="4" cy="12" r="1.5"/><circle cx="10" cy="12" r="1.5"/><circle cx="4" cy="18" r="1.5"/><circle cx="10" cy="18" r="1.5"/></svg>`,
     close: `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>`,
-    resetPos: `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><polyline points="3 3 3 8 8 8"/></svg>`
+    resetPos: `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><polyline points="3 3 3 8 8 8"/></svg>`,
+    shuffle: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>`,
+    likeAdd: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>`,
+    likeChecked: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.2a9.8 9.8 0 1 0 0 19.6 9.8 9.8 0 0 0 0-19.6zm4.5 7.7-5.1 5.4a1.1 1.1 0 0 1-1.6 0l-2.3-2.4a1.1 1.1 0 1 1 1.6-1.5l1.5 1.6 4.3-4.6a1.1 1.1 0 1 1 1.6 1.5z"/></svg>`
   };
 
   // --- SPOTIFY / MEDYA DURUMU & MİNİ BAR ---
@@ -686,17 +689,19 @@
         font-variant-numeric: tabular-nums;
       }
 
-      /* Spotify Transport Kontrolleri */
+      /* Spotify Transport Kontrolleri (5 Buton: Shuffle · Prev · Play · Next · Like) */
       .yks-media-controls {
         display: flex;
         align-items: center;
-        justify-content: center;
-        gap: calc(26px * var(--ps));
-        padding: 2px 0;
+        justify-content: space-between;
+        gap: calc(6px * var(--ps));
+        padding: 2px 4px;
+        width: 100%;
       }
-      .yks-skip-btn {
-        width: calc(38px * var(--ps));
-        height: calc(38px * var(--ps));
+      .yks-skip-btn,
+      .yks-aux-btn {
+        width: calc(36px * var(--ps));
+        height: calc(36px * var(--ps));
         border: none;
         background: transparent;
         color: #ffffff;
@@ -704,10 +709,26 @@
         place-items: center;
         cursor: pointer;
         border-radius: 50%;
-        transition: transform .12s, background .15s;
+        position: relative;
+        transition: transform .12s, background .15s, color .2s, opacity .2s;
       }
-      .yks-skip-btn svg { width: calc(24px * var(--ps)); height: calc(24px * var(--ps)); }
-      .yks-skip-btn:active { transform: scale(0.86); background: rgba(255,255,255,.12); }
+      .yks-skip-btn svg { width: calc(23px * var(--ps)); height: calc(23px * var(--ps)); }
+      .yks-aux-btn { color: rgba(255, 255, 255, 0.78); }
+      .yks-aux-btn svg { width: calc(19px * var(--ps)); height: calc(19px * var(--ps)); }
+      .yks-aux-btn.active { color: #1ed760; }
+      .yks-aux-btn.active::after {
+        content: "";
+        position: absolute;
+        bottom: 2px;
+        width: 4px;
+        height: 4px;
+        border-radius: 50%;
+        background: #1ed760;
+        box-shadow: 0 0 6px #1ed760;
+      }
+      .yks-aux-btn.unavailable { opacity: 0.3; }
+      .yks-skip-btn:active,
+      .yks-aux-btn:active { transform: scale(0.86); background: rgba(255,255,255,.12); }
 
       .yks-play-circle {
         width: calc(52px * var(--ps));
@@ -1198,6 +1219,24 @@
       }
     }
 
+    const shuffleBtn = document.getElementById("yksMediaShuffleBtn");
+    if (shuffleBtn) {
+      shuffleBtn.classList.toggle("active", Boolean(st.shuffleActive));
+      shuffleBtn.classList.toggle("unavailable", st.hasSession && st.hasShuffle === false);
+    }
+
+    const likeBtn = document.getElementById("yksMediaLikeBtn");
+    if (likeBtn) {
+      const isLiked = Boolean(st.liked);
+      likeBtn.classList.toggle("active", isLiked);
+      likeBtn.classList.toggle("unavailable", st.hasSession && st.hasLike === false);
+      const nextLikeKey = isLiked ? "checked" : "add";
+      if (likeBtn.dataset.icon !== nextLikeKey) {
+        likeBtn.innerHTML = isLiked ? SVG.likeChecked : SVG.likeAdd;
+        likeBtn.dataset.icon = nextLikeKey;
+      }
+    }
+
     const miniPlay = document.getElementById("yksMiniPlayBtn");
     if (miniPlay) {
       const nextIconKey = st.playing ? "pause" : "play";
@@ -1533,9 +1572,11 @@
         </div>
 
         <div class="yks-media-controls">
+          <button type="button" class="yks-aux-btn" id="yksMediaShuffleBtn" title="Karışık Çal (Shuffle)">${SVG.shuffle}</button>
           <button type="button" class="yks-skip-btn" id="yksMediaPrevBtn" title="Önceki Şarkı">${SVG.prev}</button>
           <button type="button" class="yks-play-circle" id="yksMediaPlayBtn" title="Oynat / Duraklat">${SVG.play}</button>
           <button type="button" class="yks-skip-btn" id="yksMediaNextBtn" title="Sonraki Şarkı">${SVG.next}</button>
+          <button type="button" class="yks-aux-btn" id="yksMediaLikeBtn" title="Beğenilenlere Ekle / Kaldır">${SVG.likeAdd}</button>
         </div>
 
         <div class="yks-vol-row">
@@ -1588,6 +1629,8 @@
       setMiniDockPinned(false);
     });
 
+    document.getElementById("yksMediaShuffleBtn").addEventListener("click", () => window.AndroidApp.mediaAction("shuffle"));
+    document.getElementById("yksMediaLikeBtn").addEventListener("click", () => window.AndroidApp.mediaAction("like"));
     document.getElementById("yksMediaPrevBtn").addEventListener("click", () => window.AndroidApp.mediaAction("prev"));
     document.getElementById("yksMediaPlayBtn").addEventListener("click", () => window.AndroidApp.mediaAction("play_pause"));
     document.getElementById("yksMediaNextBtn").addEventListener("click", () => window.AndroidApp.mediaAction("next"));
