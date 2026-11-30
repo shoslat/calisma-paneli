@@ -2842,110 +2842,145 @@
     }
 
     /* =========================================================
-       AMOLED BLACK — APPLE iOS TARZI BUTONLAR
+       TÜM TEMALARDA APPLE iOS TARZI BUTONLAR
        ========================================================= */
-    body[data-theme="amoled"] .pill-btn,
-    body[data-theme="amoled"] .mini-action-btn,
-    body[data-theme="amoled"] .lock-toggle-btn,
-    body[data-theme="amoled"] .toolbar-btn,
-    body[data-theme="amoled"] .mini-icon,
-    body[data-theme="amoled"] .week-nav-btn,
-    body[data-theme="amoled"] .time-select,
-    body[data-theme="amoled"] .day-select,
-    body[data-theme="amoled"] .check-btn,
-    body[data-theme="amoled"] .cell-check {
+    body[data-theme] .pill-btn,
+    body[data-theme] .mini-action-btn,
+    body[data-theme] .lock-toggle-btn,
+    body[data-theme] .toolbar-btn,
+    body[data-theme] .mini-icon,
+    body[data-theme] .week-nav-btn,
+    body[data-theme] .time-select,
+    body[data-theme] .day-select,
+    body[data-theme] .check-btn,
+    body[data-theme] .cell-check {
       transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease, border-color 0.2s ease, filter 0.16s ease !important;
       -webkit-tap-highlight-color: transparent;
     }
 
-    body[data-theme="amoled"] .pill-btn {
+    body[data-theme] .pill-btn {
       border-radius: 999px !important;
       font-weight: 600 !important;
       letter-spacing: -0.012em !important;
     }
 
-    body[data-theme="amoled"] .pill-btn:not(.primary) {
-      background: linear-gradient(180deg, rgba(58, 58, 60, 0.92) 0%, rgba(44, 44, 46, 0.96) 100%) !important;
-      border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    body[data-theme] .pill-btn:not(.primary) {
+      background: linear-gradient(180deg, rgba(58, 58, 60, 0.88) 0%, rgba(44, 44, 46, 0.94) 100%) !important;
+      border: 1px solid rgba(255, 255, 255, 0.15) !important;
       color: #ffffff !important;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 2px 10px rgba(0, 0, 0, 0.45) !important;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 2px 10px rgba(0, 0, 0, 0.38) !important;
     }
 
-    body[data-theme="amoled"] .pill-btn.primary,
-    body[data-theme="amoled"] .mini-action-btn.accent {
+    body[data-theme] .pill-btn.primary,
+    body[data-theme] .mini-action-btn.accent {
       background: linear-gradient(180deg, #0a84ff 0%, #0071e3 100%) !important;
-      border: 1px solid rgba(255, 255, 255, 0.22) !important;
+      border: 1px solid rgba(255, 255, 255, 0.24) !important;
       color: #ffffff !important;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), 0 4px 16px rgba(10, 132, 255, 0.38) !important;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), 0 4px 16px rgba(10, 132, 255, 0.36) !important;
     }
 
-    body[data-theme="amoled"] .mini-action-btn,
-    body[data-theme="amoled"] .lock-toggle-btn,
-    body[data-theme="amoled"] .week-nav-btn,
-    body[data-theme="amoled"] .time-select,
-    body[data-theme="amoled"] .day-select {
+    body[data-theme] .mini-action-btn,
+    body[data-theme] .lock-toggle-btn,
+    body[data-theme] .week-nav-btn,
+    body[data-theme] .time-select,
+    body[data-theme] .day-select {
       border-radius: 12px !important;
-      background: rgba(44, 44, 46, 0.88) !important;
-      border: 1px solid rgba(255, 255, 255, 0.13) !important;
+      background: rgba(44, 44, 46, 0.84) !important;
+      border: 1px solid rgba(255, 255, 255, 0.14) !important;
       color: #f5f5f7 !important;
       font-weight: 600 !important;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
     }
 
-    body[data-theme="amoled"] .mini-action-btn.cyan-btn {
+    body[data-theme] .mini-action-btn.cyan-btn {
       background: rgba(10, 132, 255, 0.2) !important;
-      border-color: rgba(100, 210, 255, 0.34) !important;
+      border-color: rgba(100, 210, 255, 0.36) !important;
       color: #64d2ff !important;
     }
 
-    body[data-theme="amoled"] .mini-action-btn.green-btn {
+    body[data-theme] .mini-action-btn.green-btn {
       background: rgba(48, 209, 88, 0.2) !important;
-      border-color: rgba(48, 209, 88, 0.36) !important;
+      border-color: rgba(48, 209, 88, 0.38) !important;
       color: #30d158 !important;
     }
 
-    body[data-theme="amoled"] .mini-action-btn.purple {
+    body[data-theme] .mini-action-btn.purple {
       background: rgba(191, 90, 242, 0.2) !important;
-      border-color: rgba(191, 90, 242, 0.36) !important;
+      border-color: rgba(191, 90, 242, 0.38) !important;
       color: #da8fff !important;
     }
 
-    body[data-theme="amoled"] .mini-action-btn.danger {
+    body[data-theme] .mini-action-btn.danger {
       background: rgba(255, 69, 58, 0.2) !important;
-      border-color: rgba(255, 69, 58, 0.36) !important;
+      border-color: rgba(255, 69, 58, 0.38) !important;
       color: #ff6961 !important;
     }
 
-    body[data-theme="amoled"] .toolbar-btn,
-    body[data-theme="amoled"] .mini-icon {
+    body[data-theme] .toolbar-btn,
+    body[data-theme] .mini-icon {
       border-radius: 50% !important;
-      background: rgba(44, 44, 46, 0.9) !important;
-      border: 1px solid rgba(255, 255, 255, 0.15) !important;
+      background: rgba(44, 44, 46, 0.86) !important;
+      border: 1px solid rgba(255, 255, 255, 0.16) !important;
       color: #f5f5f7 !important;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 3px 12px rgba(0, 0, 0, 0.5) !important;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15), 0 3px 12px rgba(0, 0, 0, 0.42) !important;
     }
 
-    body[data-theme="amoled"] .check-btn,
-    body[data-theme="amoled"] .cell-check {
+    body[data-theme] .check-btn,
+    body[data-theme] .cell-check {
       border-radius: 50% !important;
     }
 
-    body[data-theme="amoled"] .check-btn.checked,
-    body[data-theme="amoled"] .editable-td.cell-done .cell-check {
+    body[data-theme] .check-btn.checked,
+    body[data-theme] .editable-td.cell-done .cell-check {
       background: #30d158 !important;
       border-color: #30d158 !important;
       color: #000000 !important;
       box-shadow: 0 2px 10px rgba(48, 209, 88, 0.4) !important;
     }
 
-    body[data-theme="amoled"] .pill-btn:active,
-    body[data-theme="amoled"] .mini-action-btn:active,
-    body[data-theme="amoled"] .lock-toggle-btn:active,
-    body[data-theme="amoled"] .toolbar-btn:active,
-    body[data-theme="amoled"] .mini-icon:active,
-    body[data-theme="amoled"] .week-nav-btn:active {
+    /* Açık Tema (Arctic Frost) için Apple iOS Light Mode Butonları */
+    body[data-theme="arcticfrost"] .pill-btn:not(.primary),
+    body[data-theme="arcticfrost"] .mini-action-btn,
+    body[data-theme="arcticfrost"] .lock-toggle-btn,
+    body[data-theme="arcticfrost"] .week-nav-btn,
+    body[data-theme="arcticfrost"] .time-select,
+    body[data-theme="arcticfrost"] .day-select,
+    body[data-theme="arcticfrost"] .toolbar-btn,
+    body[data-theme="arcticfrost"] .mini-icon {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(242, 244, 248, 0.96) 100%) !important;
+      border: 1px solid rgba(15, 23, 42, 0.12) !important;
+      color: #0f172a !important;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 2px 8px rgba(15, 23, 42, 0.08) !important;
+    }
+    body[data-theme="arcticfrost"] .mini-action-btn.cyan-btn {
+      background: rgba(0, 122, 255, 0.12) !important;
+      border-color: rgba(0, 122, 255, 0.28) !important;
+      color: #007aff !important;
+    }
+    body[data-theme="arcticfrost"] .mini-action-btn.green-btn {
+      background: rgba(52, 199, 89, 0.14) !important;
+      border-color: rgba(52, 199, 89, 0.3) !important;
+      color: #16a34a !important;
+    }
+    body[data-theme="arcticfrost"] .mini-action-btn.purple {
+      background: rgba(175, 82, 222, 0.12) !important;
+      border-color: rgba(175, 82, 222, 0.28) !important;
+      color: #9333ea !important;
+    }
+    body[data-theme="arcticfrost"] .mini-action-btn.danger {
+      background: rgba(255, 59, 48, 0.12) !important;
+      border-color: rgba(255, 59, 48, 0.28) !important;
+      color: #dc2626 !important;
+    }
+
+    body[data-theme] .pill-btn:active,
+    body[data-theme] .mini-action-btn:active,
+    body[data-theme] .lock-toggle-btn:active,
+    body[data-theme] .toolbar-btn:active,
+    body[data-theme] .mini-icon:active,
+    body[data-theme] .week-nav-btn:active {
       transform: scale(0.95) !important;
-      filter: brightness(1.16) !important;
+      filter: brightness(1.14) !important;
     }
 
     /* =========================================================
