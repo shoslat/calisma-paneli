@@ -1297,10 +1297,52 @@
     updateSizeControlsUI();
   }
 
+  let lastValidMediaTrack = null;
+  try {
+    const savedTrack = typeof safeStorage !== "undefined" ? safeStorage.getItem("lg_last_media_track") : "";
+    if (savedTrack) lastValidMediaTrack = JSON.parse(savedTrack);
+  } catch (e) {}
+
   window.__yksOnMediaUpdate = function(jsonStr) {
     try {
       const parsed = typeof jsonStr === "string" ? JSON.parse(jsonStr) : jsonStr;
       if (parsed && typeof parsed === "object") {
+        const isPlaceholder = !parsed.hasSession || parsed.title === "Medya Hazır" || parsed.title === "Müzik Çalıyor";
+        if (!isPlaceholder && parsed.title) {
+          const prevArt = (lastValidMediaTrack && lastValidMediaTrack.title === parsed.title) ? (lastValidMediaTrack.artDataUrl || "") : "";
+          const curArt = (parsed.artDataUrl && parsed.artDataUrl.startsWith("data:image/")) ? parsed.artDataUrl : prevArt;
+          lastValidMediaTrack = {
+            title: parsed.title,
+            artist: parsed.artist || "",
+            artDataUrl: curArt,
+            positionMs: Number(parsed.positionMs) || 0,
+            durationMs: Number(parsed.durationMs) || 0,
+            appName: parsed.appName || "Spotify"
+          };
+          try {
+            if (typeof safeStorage !== "undefined") {
+              safeStorage.setItem("lg_last_media_track", JSON.stringify({
+                title: lastValidMediaTrack.title,
+                artist: lastValidMediaTrack.artist,
+                positionMs: lastValidMediaTrack.positionMs,
+                durationMs: lastValidMediaTrack.durationMs,
+                appName: lastValidMediaTrack.appName
+              }));
+            }
+          } catch (e) {}
+        } else if (isPlaceholder && lastValidMediaTrack && lastValidMediaTrack.title) {
+          // Spotify uyku moduna geçtiğinde "Medya Hazır" yazmasın, son çalan şarkı ve kapak kalsın
+          parsed.title = lastValidMediaTrack.title;
+          parsed.artist = lastValidMediaTrack.artist;
+          if (!parsed.artDataUrl && lastValidMediaTrack.artDataUrl) {
+            parsed.artDataUrl = lastValidMediaTrack.artDataUrl;
+          }
+          if (!parsed.durationMs && lastValidMediaTrack.durationMs) {
+            parsed.durationMs = lastValidMediaTrack.durationMs;
+            parsed.positionMs = lastValidMediaTrack.positionMs || 0;
+          }
+          parsed.playing = false;
+        }
         latestMediaState = { ...latestMediaState, ...parsed, syncedAt: Date.now() };
         renderMediaUI();
       }
