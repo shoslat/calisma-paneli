@@ -3214,6 +3214,99 @@
       background: linear-gradient(135deg, #d946ef 0%, #0a84ff 100%) !important;
       box-shadow: inset 0 1px 0 rgba(255,255,255,0.34), 0 4px 18px rgba(217, 70, 239, 0.38) !important;
     }
+
+    /* TÜM DİNAMİK TEMALARDA ŞEFFAF BUZLU CAM (ARKADAKİ HAREKET NET GÖRÜNÜR) */
+    body[data-theme^="dynamic_"] .glass-card,
+    body[data-theme^="dynamic_"] .mini-glass {
+      background: rgba(10, 14, 26, 0.32) !important;
+      backdrop-filter: blur(16px) saturate(145%) !important;
+      -webkit-backdrop-filter: blur(16px) saturate(145%) !important;
+      border-color: rgba(255, 255, 255, 0.18) !important;
+    }
+    body[data-theme^="dynamic_"] .status-banner {
+      background: rgba(255, 255, 255, 0.07) !important;
+      border: 1px solid rgba(255, 255, 255, 0.16) !important;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
+    }
+    body[data-theme^="dynamic_"] .schedule-drawer,
+    body[data-theme^="dynamic_"] .schedule-table-container,
+    body[data-theme^="dynamic_"] .editable-table-container,
+    body[data-theme^="dynamic_"] .session-controls {
+      background: rgba(8, 12, 24, 0.24) !important;
+      border-color: rgba(255, 255, 255, 0.13) !important;
+    }
+    body[data-theme^="dynamic_"] th {
+      background: rgba(8, 12, 24, 0.56) !important;
+    }
+    body[data-theme^="dynamic_"] .editable-table td.lesson-title {
+      background: rgba(8, 12, 24, 0.52) !important;
+    }
+
+    /* 11) 🧪 Dinamik Test Modu (Canlı Yüzen Işık Küreleri + Ultra Şeffaf Cam) */
+    @keyframes dynOrbFloatA {
+      0%   { transform: translate3d(-12%, -8%, 0) scale(1); }
+      33%  { transform: translate3d(28%, 16%, 0) scale(1.18); }
+      66%  { transform: translate3d(6%, 32%, 0) scale(0.94); }
+      100% { transform: translate3d(-12%, -8%, 0) scale(1); }
+    }
+    @keyframes dynOrbFloatB {
+      0%   { transform: translate3d(18%, 22%, 0) scale(1.08); }
+      33%  { transform: translate3d(-22%, 4%, 0) scale(0.92); }
+      66%  { transform: translate3d(10%, -18%, 0) scale(1.2); }
+      100% { transform: translate3d(18%, 22%, 0) scale(1.08); }
+    }
+    body[data-theme="dynamic_test"] {
+      background: #050816 !important;
+      position: relative;
+    }
+    body[data-theme="dynamic_test"]::before,
+    body[data-theme="dynamic_test"]::after {
+      content: "";
+      position: fixed;
+      inset: -20%;
+      pointer-events: none;
+      z-index: 0;
+      will-change: transform;
+    }
+    body[data-theme="dynamic_test"]::before {
+      background:
+        radial-gradient(circle at 26% 24%, rgba(14, 165, 233, 0.62) 0%, transparent 42%),
+        radial-gradient(circle at 74% 68%, rgba(168, 85, 247, 0.56) 0%, transparent 44%);
+      animation: dynOrbFloatA 12s ease-in-out infinite;
+    }
+    body[data-theme="dynamic_test"]::after {
+      background:
+        radial-gradient(circle at 78% 22%, rgba(236, 72, 153, 0.52) 0%, transparent 42%),
+        radial-gradient(circle at 24% 78%, rgba(45, 212, 191, 0.50) 0%, transparent 44%);
+      animation: dynOrbFloatB 15s ease-in-out infinite;
+    }
+    body[data-theme="dynamic_test"] .main-wrapper {
+      position: relative;
+      z-index: 1;
+    }
+    body[data-theme="dynamic_test"] .glass-card,
+    body[data-theme="dynamic_test"] .mini-glass {
+      background: rgba(10, 14, 28, 0.24) !important;
+      backdrop-filter: blur(20px) saturate(165%) !important;
+      -webkit-backdrop-filter: blur(20px) saturate(165%) !important;
+      border: 1px solid rgba(255, 255, 255, 0.24) !important;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.28) !important;
+    }
+    body[data-theme="dynamic_test"] .status-banner {
+      background: rgba(255, 255, 255, 0.08) !important;
+      border: 1px solid rgba(255, 255, 255, 0.22) !important;
+    }
+    body[data-theme="dynamic_test"] .schedule-drawer,
+    body[data-theme="dynamic_test"] .schedule-table-container,
+    body[data-theme="dynamic_test"] .editable-table-container,
+    body[data-theme="dynamic_test"] .session-controls {
+      background: rgba(8, 12, 24, 0.18) !important;
+      border-color: rgba(255, 255, 255, 0.16) !important;
+    }
+    body[data-theme="dynamic_test"] th,
+    body[data-theme="dynamic_test"] .editable-table td.lesson-title {
+      background: rgba(8, 12, 24, 0.42) !important;
+    }
   </style>
 </head>
 <body>
@@ -3239,6 +3332,7 @@
             <option value="liquidglass">Liquid Glass (iOS 26 Cam)</option>
           </optgroup>
           <optgroup label="✨ Dinamik Temalar">
+            <option value="dynamic_test">🧪 Dinamik Test Modu (Ultra Şeffaf Canlı)</option>
             <option value="dynamic_daycycle">🌅 Dinamik Gün Döngüsü (Saate Göre)</option>
             <option value="dynamic_focus">⚡ Dinamik Odak Modu (Oturum / Mola)</option>
             <option value="dynamic_liquid">🫧 Dinamik Liquid Pulse (iOS Cam Akışı)</option>
@@ -3832,6 +3926,7 @@
       matrixterminal: { bg: "#020a05", card: "#06170d", inner: "#041008", text: "#e6fff2", muted: "#6ea88a", accent: "#00ff88", richBg: true },
       arcticfrost: { bg: "#eaf2fb", card: "#ffffff", inner: "#f8fbff", text: "#0f172a", muted: "#64748b", accent: "#2563eb", richBg: true },
       liquidglass: { bg: "#060b19", card: "rgba(255,255,255,0.08)", inner: "rgba(255,255,255,0.05)", text: "#ffffff", muted: "rgba(235,243,255,0.72)", accent: "#8ab4f8", richBg: true },
+      dynamic_test: { bg: "#050816", card: "rgba(10,14,28,0.24)", inner: "rgba(8,12,24,0.18)", text: "#ffffff", muted: "rgba(226,238,255,0.78)", accent: "#38bdf8", richBg: true, dynamic: true },
       dynamic_daycycle: { bg: "#071324", card: "rgba(14,20,36,0.78)", inner: "rgba(9,14,26,0.75)", text: "#f8fafc", muted: "#94a3b8", accent: "#38bdf8", richBg: true, dynamic: true },
       dynamic_nebula: { bg: "#08091a", card: "rgba(18,16,40,0.8)", inner: "rgba(10,12,28,0.8)", text: "#f8fafc", muted: "#a5b4fc", accent: "#c084fc", richBg: true, dynamic: true },
       dynamic_liquid: { bg: "#071226", card: "rgba(24,38,76,0.78)", inner: "rgba(12,20,44,0.74)", text: "#ffffff", muted: "rgba(226,238,255,0.76)", accent: "#0a84ff", richBg: true, dynamic: true },
