@@ -3215,34 +3215,40 @@
       box-shadow: inset 0 1px 0 rgba(255,255,255,0.34), 0 4px 18px rgba(217, 70, 239, 0.38) !important;
     }
 
-    /* TÜM DİNAMİK TEMALARDA ŞEFFAF BUZLU CAM (ARKADAKİ HAREKET NET GÖRÜNÜR) */
+    /* TÜM DİNAMİK TEMALARDA KRİSTAL ŞEFFAF CAM (APPLE LIQUID GLASS) */
     body[data-theme^="dynamic_"] .glass-card,
     body[data-theme^="dynamic_"] .mini-glass {
-      background: rgba(10, 14, 26, 0.32) !important;
-      backdrop-filter: blur(16px) saturate(145%) !important;
-      -webkit-backdrop-filter: blur(16px) saturate(145%) !important;
-      border-color: rgba(255, 255, 255, 0.18) !important;
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.035) 55%, rgba(255, 255, 255, 0.07) 100%) !important;
+      backdrop-filter: blur(18px) saturate(165%) !important;
+      -webkit-backdrop-filter: blur(18px) saturate(165%) !important;
+      border: 1px solid rgba(255, 255, 255, 0.22) !important;
+      box-shadow:
+        0 18px 44px rgba(0, 0, 0, 0.36),
+        inset 0 1px 1px rgba(255, 255, 255, 0.34),
+        inset 0 -1px 1px rgba(255, 255, 255, 0.09) !important;
     }
     body[data-theme^="dynamic_"] .status-banner {
-      background: rgba(255, 255, 255, 0.07) !important;
-      border: 1px solid rgba(255, 255, 255, 0.16) !important;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.04) 100%) !important;
+      border: 1px solid rgba(255, 255, 255, 0.22) !important;
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.32) !important;
     }
     body[data-theme^="dynamic_"] .schedule-drawer,
     body[data-theme^="dynamic_"] .schedule-table-container,
     body[data-theme^="dynamic_"] .editable-table-container,
     body[data-theme^="dynamic_"] .session-controls {
-      background: rgba(8, 12, 24, 0.24) !important;
-      border-color: rgba(255, 255, 255, 0.13) !important;
+      background: rgba(255, 255, 255, 0.04) !important;
+      border-color: rgba(255, 255, 255, 0.16) !important;
     }
     body[data-theme^="dynamic_"] th {
-      background: rgba(8, 12, 24, 0.56) !important;
+      background: rgba(10, 14, 28, 0.38) !important;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
     }
     body[data-theme^="dynamic_"] .editable-table td.lesson-title {
-      background: rgba(8, 12, 24, 0.52) !important;
+      background: rgba(10, 14, 28, 0.34) !important;
     }
 
-    /* 11) 🧪 Dinamik Test Modu (Kenarsız, Yavaş, İpeksi Apple Canlı Duvar Kağıdı) */
+    /* 11) 🧪 Dinamik Test Modu (Kenarsız, Yavaş, Kristal Şeffaf Apple VisionOS Camı) */
     @keyframes dynOrbFloatA {
       0%   { transform: translate3d(-6%, -5%, 0) scale(1.02); }
       33%  { transform: translate3d(8%, 6%, 0) scale(1.1); }
@@ -3288,26 +3294,35 @@
     }
     body[data-theme="dynamic_test"] .glass-card,
     body[data-theme="dynamic_test"] .mini-glass {
-      background: rgba(10, 14, 28, 0.24) !important;
-      backdrop-filter: blur(20px) saturate(165%) !important;
-      -webkit-backdrop-filter: blur(20px) saturate(165%) !important;
-      border: 1px solid rgba(255, 255, 255, 0.24) !important;
-      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.28) !important;
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.13) 0%, rgba(255, 255, 255, 0.03) 52%, rgba(255, 255, 255, 0.08) 100%) !important;
+      backdrop-filter: blur(22px) saturate(185%) brightness(1.06) !important;
+      -webkit-backdrop-filter: blur(22px) saturate(185%) brightness(1.06) !important;
+      border: 1px solid rgba(255, 255, 255, 0.30) !important;
+      box-shadow:
+        0 20px 48px rgba(0, 0, 0, 0.34),
+        inset 0 1px 1.5px rgba(255, 255, 255, 0.46),
+        inset 0 -1px 1px rgba(255, 255, 255, 0.14) !important;
     }
     body[data-theme="dynamic_test"] .status-banner {
-      background: rgba(255, 255, 255, 0.08) !important;
-      border: 1px solid rgba(255, 255, 255, 0.22) !important;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.035) 100%) !important;
+      border: 1px solid rgba(255, 255, 255, 0.28) !important;
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.42) !important;
     }
     body[data-theme="dynamic_test"] .schedule-drawer,
     body[data-theme="dynamic_test"] .schedule-table-container,
     body[data-theme="dynamic_test"] .editable-table-container,
     body[data-theme="dynamic_test"] .session-controls {
-      background: rgba(8, 12, 24, 0.18) !important;
-      border-color: rgba(255, 255, 255, 0.16) !important;
+      background: rgba(255, 255, 255, 0.035) !important;
+      border-color: rgba(255, 255, 255, 0.20) !important;
     }
     body[data-theme="dynamic_test"] th,
     body[data-theme="dynamic_test"] .editable-table td.lesson-title {
-      background: rgba(8, 12, 24, 0.42) !important;
+      background: rgba(12, 16, 32, 0.28) !important;
+    }
+    body[data-theme="dynamic_test"] .live-clock,
+    body[data-theme="dynamic_test"] .big-digit,
+    body[data-theme="dynamic_test"] .status-main {
+      text-shadow: 0 2px 14px rgba(0, 0, 0, 0.36);
     }
   </style>
 </head>
