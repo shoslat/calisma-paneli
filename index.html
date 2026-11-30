@@ -3320,9 +3320,53 @@
     body[data-theme="dynamic_test"] .status-main {
       text-shadow: 0 2px 14px rgba(0, 0, 0, 0.36);
     }
+
+    /* 12) 🎵 Dinamik Müzik Kapağı (Apple Music Canlı Kapak Arka Planı · 60 FPS) */
+    @keyframes dynMusicDrift {
+      0%   { transform: translate3d(-3%, -2%, 0) scale(1.16); }
+      50%  { transform: translate3d(3%, 3%, 0) scale(1.24); }
+      100% { transform: translate3d(-3%, -2%, 0) scale(1.16); }
+    }
+    #dynamicMusicBg {
+      display: none;
+      position: fixed;
+      inset: -12%;
+      z-index: 0;
+      pointer-events: none;
+      background-color: #060b16;
+      background-size: cover;
+      background-position: center;
+      will-change: transform, opacity;
+      transition: opacity 0.85s ease, background-image 0.9s ease;
+    }
+    #dynamicMusicBg::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 45%, rgba(4, 7, 16, 0.24) 0%, rgba(4, 7, 16, 0.62) 100%);
+    }
+    body[data-theme="dynamic_music"] {
+      background: #060b16 !important;
+      position: relative;
+      overflow-x: hidden;
+    }
+    body[data-theme="dynamic_music"] #dynamicMusicBg {
+      display: block;
+      animation: dynMusicDrift 30s ease-in-out infinite;
+    }
+    body[data-theme="dynamic_music"] .main-wrapper {
+      position: relative;
+      z-index: 1;
+    }
+    body[data-theme="dynamic_music"] .live-clock,
+    body[data-theme="dynamic_music"] .big-digit,
+    body[data-theme="dynamic_music"] .status-main {
+      text-shadow: 0 2px 16px rgba(0, 0, 0, 0.48);
+    }
   </style>
 </head>
 <body>
+  <div id="dynamicMusicBg" aria-hidden="true"></div>
 
   <main class="main-wrapper">
     <nav class="toolbar" aria-label="Görünüm menüsü">
@@ -3345,6 +3389,7 @@
             <option value="liquidglass">Liquid Glass (iOS 26 Cam)</option>
           </optgroup>
           <optgroup label="✨ Dinamik Temalar">
+            <option value="dynamic_music">🎵 Dinamik Müzik Kapağı (Spotify Canlı)</option>
             <option value="dynamic_test">🧪 Dinamik Test Modu (Ultra Şeffaf Canlı)</option>
             <option value="dynamic_daycycle">🌅 Dinamik Gün Döngüsü (Saate Göre)</option>
             <option value="dynamic_focus">⚡ Dinamik Odak Modu (Oturum / Mola)</option>
@@ -3939,6 +3984,7 @@
       matrixterminal: { bg: "#020a05", card: "#06170d", inner: "#041008", text: "#e6fff2", muted: "#6ea88a", accent: "#00ff88", richBg: true },
       arcticfrost: { bg: "#eaf2fb", card: "#ffffff", inner: "#f8fbff", text: "#0f172a", muted: "#64748b", accent: "#2563eb", richBg: true },
       liquidglass: { bg: "#060b19", card: "rgba(255,255,255,0.08)", inner: "rgba(255,255,255,0.05)", text: "#ffffff", muted: "rgba(235,243,255,0.72)", accent: "#8ab4f8", richBg: true },
+      dynamic_music: { bg: "#060b16", card: "rgba(255,255,255,0.10)", inner: "rgba(255,255,255,0.04)", text: "#ffffff", muted: "rgba(232,240,255,0.78)", accent: "#1ed760", richBg: true, dynamic: true },
       dynamic_test: { bg: "#050816", card: "rgba(10,14,28,0.24)", inner: "rgba(8,12,24,0.18)", text: "#ffffff", muted: "rgba(226,238,255,0.78)", accent: "#38bdf8", richBg: true, dynamic: true },
       dynamic_daycycle: { bg: "#071324", card: "rgba(14,20,36,0.78)", inner: "rgba(9,14,26,0.75)", text: "#f8fafc", muted: "#94a3b8", accent: "#38bdf8", richBg: true, dynamic: true },
       dynamic_nebula: { bg: "#08091a", card: "rgba(18,16,40,0.8)", inner: "rgba(10,12,28,0.8)", text: "#f8fafc", muted: "#a5b4fc", accent: "#c084fc", richBg: true, dynamic: true },
@@ -3952,9 +3998,82 @@
       dynamic_synthwave: { bg: "#0b061d", card: "rgba(22,14,48,0.80)", inner: "rgba(11,9,28,0.86)", text: "#faf5ff", muted: "#d8b4fe", accent: "#e879f9", richBg: true, dynamic: true }
     };
 
+    let lastDynMusicArtSig = "";
+    let cachedDynMusicBlurUrl = "";
+    let cachedDynMusicAccent = "";
+    window.__yksSyncDynamicMusicBg = function(artDataUrl, artSig, isPlaying) {
+      const bgEl = document.getElementById("dynamicMusicBg");
+      if (!bgEl) return;
+      const isMusicTheme = document.body.dataset.theme === "dynamic_music";
+      const hasArt = Boolean(artDataUrl && artDataUrl.startsWith("data:image/"));
+      if (!hasArt) {
+        lastDynMusicArtSig = "none";
+        cachedDynMusicBlurUrl = "";
+        cachedDynMusicAccent = "";
+        bgEl.style.backgroundImage = "radial-gradient(circle at 25% 25%, rgba(30, 215, 96, 0.32) 0%, transparent 52%), radial-gradient(circle at 75% 75%, rgba(10, 132, 255, 0.34) 0%, transparent 52%), linear-gradient(145deg, #060b16 0%, #0d1b2e 100%)";
+        return;
+      }
+      if (artSig && artSig === lastDynMusicArtSig && cachedDynMusicBlurUrl) {
+        if (isMusicTheme) {
+          bgEl.style.backgroundImage = `url("${cachedDynMusicBlurUrl}")`;
+          if (cachedDynMusicAccent) applyAccent(cachedDynMusicAccent, false);
+        }
+        return;
+      }
+      lastDynMusicArtSig = artSig || String(artDataUrl.length);
+      const img = new Image();
+      img.onload = () => {
+        try {
+          // 28x28 minik tuval -> donanım ölçeklemesiyle SIFIR KASMA ultra yumuşak Apple Music cam bulanıklığı!
+          const cv = document.createElement("canvas");
+          cv.width = 28;
+          cv.height = 28;
+          const ctx = cv.getContext("2d");
+          ctx.drawImage(img, 0, 0, 28, 28);
+          cachedDynMusicBlurUrl = cv.toDataURL("image/jpeg", 0.72);
+
+          // Kapaktan en canlı baskın rengi çıkar (vurgu rengi uyumu için)
+          const px = ctx.getImageData(0, 0, 28, 28).data;
+          let bestScore = -1, br = 56, bg = 189, bb = 248;
+          for (let i = 0; i < px.length; i += 16) {
+            const r = px[i], g = px[i + 1], b = px[i + 2];
+            const max = Math.max(r, g, b), min = Math.min(r, g, b);
+            const sat = max - min;
+            const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+            const score = sat * 1.6 + (lum > 75 && lum < 225 ? 45 : 0);
+            if (score > bestScore && max > 70) {
+              bestScore = score;
+              br = r; bg = g; bb = b;
+            }
+          }
+          // Çok koyuysa hafif parlat ki okunaklı olsun
+          const boost = Math.max(br, bg, bb) < 140 ? 1.35 : 1.05;
+          const nr = Math.min(255, Math.round(br * boost));
+          const ng = Math.min(255, Math.round(bg * boost));
+          const nb = Math.min(255, Math.round(bb * boost));
+          cachedDynMusicAccent = `#${[nr, ng, nb].map(v => v.toString(16).padStart(2, "0")).join("")}`;
+
+          if (document.body.dataset.theme === "dynamic_music") {
+            bgEl.style.backgroundImage = `url("${cachedDynMusicBlurUrl}")`;
+            applyAccent(cachedDynMusicAccent, false);
+          }
+        } catch (e) {
+          bgEl.style.backgroundImage = `url("${artDataUrl}")`;
+        }
+      };
+      img.src = artDataUrl;
+    };
+
     function syncDynamicThemeState(forceAccent = false) {
       const activeTheme = document.body.dataset.theme;
-      if (activeTheme === "dynamic_daycycle") {
+      if (activeTheme === "dynamic_music") {
+        const latest = window.__yksLatestMediaArt;
+        if (latest && latest.url) {
+          window.__yksSyncDynamicMusicBg(latest.url, latest.sig, latest.playing);
+        } else {
+          window.__yksSyncDynamicMusicBg("", "none", false);
+        }
+      } else if (activeTheme === "dynamic_daycycle") {
         const h = new Date().getHours();
         let phase = "night";
         let accent = "#818cf8";

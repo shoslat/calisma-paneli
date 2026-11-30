@@ -1090,6 +1090,15 @@
       ? `${st.artDataUrl.length}_${st.artDataUrl.slice(-24)}`
       : "none";
 
+    window.__yksLatestMediaArt = {
+      url: hasValidArt ? st.artDataUrl : "",
+      sig: artSig,
+      playing: Boolean(st.playing)
+    };
+    if (typeof window.__yksSyncDynamicMusicBg === "function") {
+      window.__yksSyncDynamicMusicBg(hasValidArt ? st.artDataUrl : "", artSig, Boolean(st.playing));
+    }
+
     const bgBlur = document.getElementById("yksMediaBgBlur");
     if (bgBlur) {
       if (hasValidArt) {
