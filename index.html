@@ -5872,7 +5872,7 @@
       }
     }
 
-    function renderScheduleTable(currentIndex) {
+    function renderScheduleTable(currentIndex, scrollToActive = false) {
       const tbody = document.getElementById("scheduleBody");
       const scrollContainer = tbody ? tbody.closest(".schedule-table-container") : null;
       const savedScrollTop = scrollContainer ? scrollContainer.scrollTop : 0;
@@ -6165,9 +6165,38 @@
       });
       tbody.innerHTML = "";
       tbody.appendChild(frag);
-      if (scrollContainer && savedScrollTop > 0) {
-        scrollContainer.scrollTop = savedScrollTop;
+      if (scrollContainer) {
+        if (scrollToActive) {
+          scrollScheduleContainerToActive(false);
+        } else if (savedScrollTop > 0) {
+          scrollContainer.scrollTop = savedScrollTop;
+        }
       }
+    }
+
+    function scrollScheduleContainerToActive(smooth = false) {
+      const tbody = document.getElementById("scheduleBody");
+      const scrollContainer = tbody ? tbody.closest(".schedule-table-container") : null;
+      if (!tbody || !scrollContainer) return;
+      const activeRow = tbody.querySelector("tr.active-row");
+      if (!activeRow) return;
+      const thead = scrollContainer.querySelector("thead");
+      const headH = thead ? thead.offsetHeight : 34;
+      const targetTop = Math.max(0, activeRow.offsetTop - headH - 6);
+      try {
+        scrollContainer.scrollTo({ top: targetTop, behavior: smooth ? "smooth" : "auto" });
+      } catch (e) {
+        scrollContainer.scrollTop = targetTop;
+      }
+    }
+
+    const scheduleDrawerEl = document.querySelector(".schedule-drawer");
+    if (scheduleDrawerEl) {
+      scheduleDrawerEl.addEventListener("toggle", () => {
+        if (scheduleDrawerEl.open) {
+          requestAnimationFrame(() => scrollScheduleContainerToActive(false));
+        }
+      });
     }
 
     let lastActiveIndex = -99;
@@ -6214,14 +6243,19 @@
         }
       }
 
-      if (forceRender || activeIndex !== lastActiveIndex) {
+      const sessionChanged = activeIndex !== lastActiveIndex;
+      if (forceRender || sessionChanged) {
         lastActiveIndex = activeIndex;
-        renderScheduleTable(activeIndex);
+        renderScheduleTable(activeIndex, sessionChanged);
       }
 
       const statusMain = document.getElementById("statusMain");
       const statusCountdown = document.getElementById("statusCountdown");
-      const nextUnfinished = dynamicSchedule.find(s => s.type === "oturum" && !s.done);
+      // Önce şu anki oturumdan SONRAKİ ilk bitmemiş oturumu bul (eski oturumlara geri atlamasın)
+      const nextUnfinishedForward = dynamicSchedule.find((s, idx) =>
+        s.type === "oturum" && !s.done && (activeIndex !== -1 ? idx > activeIndex : (s.endM ?? timeToMinutes(s.end)) > currentMin)
+      );
+      const nextUnfinished = nextUnfinishedForward || dynamicSchedule.find(s => s.type === "oturum" && !s.done);
 
       const getOturumDisplayTitle = (oturumItem) => {
         if (!oturumItem) return "";
@@ -6240,8 +6274,10 @@
           if (remainingParts.length > 0) {
             return remainingParts.join(" + ");
           }
-          // Bu oturumdaki tüm dersler tiklendiyse bir sonraki bitmemiş oturumun adını göster
-          const nextOt = dynamicSchedule.find(s => s.type === "oturum" && !s.done);
+          // Bu oturumdaki tüm dersler tiklendiyse bu oturumdan SONRAKİ ilk bitmemiş oturumun adını göster
+          const curOtIdx = dynamicSchedule.indexOf(oturumItem);
+          const nextOtForward = dynamicSchedule.find((s, idx) => s.type === "oturum" && !s.done && idx > curOtIdx);
+          const nextOt = nextOtForward || dynamicSchedule.find(s => s.type === "oturum" && !s.done && s !== oturumItem);
           if (nextOt && nextOt !== oturumItem) {
             return getOturumDisplayTitle(nextOt);
           }
