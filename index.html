@@ -5572,6 +5572,16 @@
       return `${h}:${m}`;
     };
 
+    function isViewingTodayDay(dayIdx, nowObj = new Date()) {
+      const todayIso = typeof formatDateIsoLocal === "function" ? formatDateIsoLocal(nowObj) : "";
+      const weekMeta = (typeof activeWeekId === "string" && activeWeekId && typeof getWeekMeta === "function") ? getWeekMeta(activeWeekId) : null;
+      if (weekMeta && Array.isArray(weekMeta.isoDatesArr) && weekMeta.isoDatesArr.length > 0 && todayIso) {
+        const todayColIdx = weekMeta.isoDatesArr.indexOf(todayIso);
+        return todayColIdx !== -1 && dayIdx === todayColIdx;
+      }
+      return document.getElementById("daySelect").value === "auto";
+    }
+
     function buildDailySessions() {
       const dayIdx = getActiveDayIndex();
       const startVal = document.getElementById("startTimeSelect").value || "09:00";
@@ -5713,19 +5723,18 @@
 
       if (S > 0) {
         let taskList = [...rawActiveTasks];
-
         const T = taskList.length;
 
+        // 1) Başlangıç görev dağılımı (T >= S veya T < S için ortak groups[] yapısı)
+        const groups = Array.from({ length: S }, () => []);
         if (T >= S) {
           let cursor = 0;
-          const groups = [];
           for (let i = 0; i < S; i++) {
             const count = Math.floor(T / S) + (i < (T % S) ? 1 : 0);
-            groups.push(taskList.slice(cursor, cursor + count));
+            groups[i] = taskList.slice(cursor, cursor + count);
             cursor += count;
           }
-
-          // Aynı dersin "first" ve "rem" parçaları tesadüfen aynı oturuma düştüyse ve altta başka oturum varsa, "rem" parçasını sonraki oturuma it!
+          // Aynı dersin "first" ve "rem" parçaları tesadüfen aynı oturuma düştüyse "rem" parçasını sonraki oturuma it
           for (let i = 0; i < groups.length - 1; i++) {
             const g = groups[i];
             const remPartsInSame = g.filter(item => item.partType === "rem" && g.some(other => other.lessonIdx === item.lessonIdx && other.partType === "first"));
@@ -5734,30 +5743,43 @@
               groups[i + 1] = [...remPartsInSame, ...groups[i + 1]];
             }
           }
+        } else {
+          for (let i = 0; i < T; i++) {
+            groups[i] = [taskList[i]];
+          }
+        }
 
-          const nowObj = new Date();
-          const nowMin = nowObj.getHours() * 60 + nowObj.getMinutes();
+        // 2) BUGÜN görüntüleniyorsa ve bir oturumun saati dolup mola başladıysa, yapılmamış dersleri otomatik sonraki oturuma aktar!
+        const nowObj = new Date();
+        const nowMin = nowObj.getHours() * 60 + nowObj.getMinutes();
+        const isViewingToday = isViewingTodayDay(dayIdx, nowObj);
 
-          for (let i = 0; i < groups.length - 1; i++) {
-            const g = groups[i];
-            if (g.length > 1) {
-              const slotEndM = oturumSlots[i].endM;
-              const isSessionExpired = nowMin >= slotEndM;
-              const doneItems = g.filter(item => isTaskPartDone(item.lessonIdx, dayIdx, item.partType));
-              const undoneItems = g.filter(item => !isTaskPartDone(item.lessonIdx, dayIdx, item.partType));
+        const shiftedOutSlots = new Set();
+        for (let i = 0; i < S - 1; i++) {
+          const g = groups[i];
+          if (g.length === 0) continue;
+          const slotEndM = oturumSlots[i].endM;
+          const isSessionExpired = isViewingToday && (nowMin >= slotEndM);
+          const doneItems = g.filter(item => isTaskPartDone(item.lessonIdx, dayIdx, item.partType));
+          const undoneItems = g.filter(item => !isTaskPartDone(item.lessonIdx, dayIdx, item.partType));
 
-              if (doneItems.length > 0 && undoneItems.length > 0) {
-                const shouldShift = isSessionExpired || undoneItems.some(u => deferredLessonsMap[`${dayIdx}_${u.lessonIdx}_${u.partType || "full"}`]);
-                if (shouldShift) {
-                  groups[i] = doneItems;
-                  groups[i + 1] = [...undoneItems, ...groups[i + 1]];
-                }
+          if (undoneItems.length > 0) {
+            const hasManualDefer = undoneItems.some(u => deferredLessonsMap[`${dayIdx}_${u.lessonIdx}_${u.partType || "full"}`]);
+            if (isSessionExpired || hasManualDefer) {
+              groups[i] = doneItems;
+              groups[i + 1] = [...undoneItems, ...groups[i + 1]];
+              if (doneItems.length === 0) {
+                shiftedOutSlots.add(i);
               }
             }
           }
+        }
 
-          for (let i = 0; i < S; i++) {
-            const group = groups[i];
+        // 3) Grupları activeTasks dizisine dönüştür
+        let extraSlotOrder = 0;
+        for (let i = 0; i < S; i++) {
+          const group = groups[i];
+          if (group.length > 0) {
             const titles = group.map(g => `${g.lessonName} (${g.rawVal})`).join(" + ");
             const subs = [...new Set(group.map(g => g.sub).filter(Boolean))].join(" • ");
             const indices = group.map(g => g.lessonIdx);
@@ -5779,46 +5801,40 @@
               dayIdx: dayIdx,
               done: allDone
             });
-          }
-        } else {
-          for (let i = 0; i < S; i++) {
-            if (i < T) {
-              let t = taskList[i];
-              activeTasks.push({
-                title: `${t.lessonName} (${t.rawVal})`,
-                sub: t.sub,
-                lessonIdx: t.lessonIdx,
-                allLessonIndices: [t.lessonIdx],
-                lessonNames: [t.lessonName],
-                rawVals: [t.rawVal],
-                partTypes: [t.partType || "full"],
-                isSplits: [Boolean(t.isSplit)],
-                dayIdx: dayIdx,
-                done: isTaskPartDone(t.lessonIdx, dayIdx, t.partType)
-              });
-            } else if (T === 0) {
-              activeTasks.push({
-                title: `${i + 1}. OTURUM — Serbest Çalışma`,
-                sub: "Haftalık çizelgeden veya 📚 Dersleri Düzenle'den bu güne görev ekleyin",
-                lessonIdx: null,
-                allLessonIndices: [],
-                partTypes: [],
-                isSplits: [],
-                dayIdx: dayIdx,
-                done: false
-              });
-            } else {
-              activeTasks.push({
-                title: i === T ? "GÜN SONU TEKRARI & YANLIŞ ANALİZİ" : "SERBEST SORU ÇÖZÜMÜ / ETÜT",
-                sub: "Gün içi konuların pekiştirilmesi",
-                lessonIdx: null,
-                allLessonIndices: [],
-                partTypes: [],
-                isSplits: [],
-                dayIdx: dayIdx,
-                done: false
-              });
-            }
+          } else if (shiftedOutSlots.has(i)) {
+            activeTasks.push({
+              title: "⏭️ Sonraki Oturuma Aktarıldı",
+              sub: "Süre dolduğu için tamamlanmayan ders ileri taşındı",
+              lessonIdx: null,
+              allLessonIndices: [],
+              partTypes: [],
+              isSplits: [],
+              dayIdx: dayIdx,
+              done: true,
+              shiftedOut: true
+            });
+          } else if (T === 0) {
+            activeTasks.push({
+              title: `${i + 1}. OTURUM — Serbest Çalışma`,
+              sub: "Haftalık çizelgeden veya 📚 Dersleri Düzenle'den bu güne görev ekleyin",
+              lessonIdx: null,
+              allLessonIndices: [],
+              partTypes: [],
+              isSplits: [],
+              dayIdx: dayIdx,
+              done: false
+            });
+          } else {
+            activeTasks.push({
+              title: extraSlotOrder++ === 0 ? "GÜN SONU TEKRARI & YANLIŞ ANALİZİ" : "SERBEST SORU ÇÖZÜMÜ / ETÜT",
+              sub: "Gün içi konuların pekiştirilmesi",
+              lessonIdx: null,
+              allLessonIndices: [],
+              partTypes: [],
+              isSplits: [],
+              dayIdx: dayIdx,
+              done: false
+            });
           }
         }
       }
@@ -5857,7 +5873,8 @@
             rawVals: task.rawVals || [],
             partTypes: task.partTypes || [],
             isSplits: task.isSplits || [],
-            dayIdx: task.dayIdx, done: task.done
+            dayIdx: task.dayIdx, done: task.done,
+            shiftedOut: Boolean(task.shiftedOut)
           });
         }
       });
@@ -6157,7 +6174,7 @@
             actionTd.appendChild(btn);
           }
         } else {
-          actionTd.textContent = item.type === "ders_araligi" ? "📚" : "☕";
+          actionTd.textContent = item.shiftedOut ? "⏭️" : (item.type === "ders_araligi" ? "📚" : "☕");
         }
 
         tr.append(startTd, endTd, activityTd, actionTd);
@@ -6222,6 +6239,25 @@
       const gunler = ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"];
       const aylar = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
       setTextIfChanged(document.getElementById("dateLabel"), `${now.getDate()} ${aylar[now.getMonth()]} ${now.getFullYear()} ${gunler[now.getDay()]}`);
+
+      // Süresi dolup molaya geçilen oturumda hâlâ yapılmamış ders varsa anında sonraki oturuma aktar
+      if (isViewingTodayDay(getActiveDayIndex(), now)) {
+        let lastOturumIdx = -1;
+        for (let i = dynamicSchedule.length - 1; i >= 0; i--) {
+          if (dynamicSchedule[i].type === "oturum") { lastOturumIdx = i; break; }
+        }
+        const hasExpiredUndoneOturum = lastOturumIdx > 0 && dynamicSchedule.some((s, idx) =>
+          idx < lastOturumIdx &&
+          s.type === "oturum" &&
+          typeof s.lessonIdx === "number" &&
+          !s.done &&
+          currentMin >= (s.endM ?? timeToMinutes(s.end))
+        );
+        if (hasExpiredUndoneOturum) {
+          buildDailySessions();
+          forceRender = true;
+        }
+      }
 
       let activeIndex = -1;
       for (let i = 0; i < dynamicSchedule.length; i++) {
