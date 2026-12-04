@@ -1324,6 +1324,11 @@
     try {
       const parsed = typeof jsonStr === "string" ? JSON.parse(jsonStr) : jsonStr;
       if (parsed && typeof parsed === "object") {
+        if (parsed.artDataUrl === "__KEEP__") {
+          parsed.artDataUrl = (latestMediaState && latestMediaState.artDataUrl)
+            || (lastValidMediaTrack && lastValidMediaTrack.artDataUrl)
+            || "";
+        }
         const isPlaceholder = !parsed.hasSession || parsed.title === "Medya Hazır" || parsed.title === "Müzik Çalıyor" || parsed.title === "Spotify Bağlı";
         if (!isPlaceholder && parsed.title) {
           const prevArt = (lastValidMediaTrack && lastValidMediaTrack.title === parsed.title) ? (lastValidMediaTrack.artDataUrl || "") : "";
