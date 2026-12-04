@@ -1704,10 +1704,23 @@
       window.AndroidApp.mediaAction("like");
     });
     document.getElementById("yksMediaPrevBtn").addEventListener("click", () => window.AndroidApp.mediaAction("prev"));
-    document.getElementById("yksMediaPlayBtn").addEventListener("click", () => window.AndroidApp.mediaAction("play_pause"));
+    document.getElementById("yksMediaPlayBtn").addEventListener("click", () => {
+      if (latestMediaState.spotifyApiConnected && !latestMediaState.guardBlocking) {
+        latestMediaState.playing = !latestMediaState.playing;
+        renderMediaUI();
+      }
+      window.AndroidApp.mediaAction("play_pause");
+    });
     document.getElementById("yksMediaNextBtn").addEventListener("click", () => window.AndroidApp.mediaAction("next"));
     document.getElementById("yksMiniPrevBtn").addEventListener("click", (ev) => { ev.stopPropagation(); window.AndroidApp.mediaAction("prev"); });
-    document.getElementById("yksMiniPlayBtn").addEventListener("click", (ev) => { ev.stopPropagation(); window.AndroidApp.mediaAction("play_pause"); });
+    document.getElementById("yksMiniPlayBtn").addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      if (latestMediaState.spotifyApiConnected && !latestMediaState.guardBlocking) {
+        latestMediaState.playing = !latestMediaState.playing;
+        renderMediaUI();
+      }
+      window.AndroidApp.mediaAction("play_pause");
+    });
     document.getElementById("yksMiniNextBtn").addEventListener("click", (ev) => { ev.stopPropagation(); window.AndroidApp.mediaAction("next"); });
 
     document.getElementById("yksMediaVolIconBtn").addEventListener("click", () => {
