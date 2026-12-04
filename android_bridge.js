@@ -1265,7 +1265,11 @@
 
     const volSlider = document.getElementById("yksMediaVolSlider");
     const volIconBtn = document.getElementById("yksMediaVolIconBtn");
-    const volLocked = Boolean(st.guardBlocking || (st.remotePlayback && !st.headphoneConnected));
+    const canControlSpotifyRemoteVol = Boolean(st.spotifyApiConnected && st.spotifySupportsVolume);
+    const volLocked = Boolean(
+      st.guardBlocking ||
+      (st.remotePlayback && !st.headphoneConnected && !canControlSpotifyRemoteVol)
+    );
     const vPct = volLocked ? 0 : (st.volumePct != null ? st.volumePct : 50);
     if (volSlider) {
       volSlider.classList.toggle("locked", volLocked);
@@ -1284,7 +1288,20 @@
     }
 
     const permBtn = document.getElementById("yksMediaPermBtn");
-    if (permBtn) permBtn.style.display = st.hasAccess ? "none" : "";
+    if (permBtn) {
+      const hasSpotifyBridge = Boolean(window.AndroidApp && typeof window.AndroidApp.spotifyLogin === "function");
+      if (hasSpotifyBridge) {
+        if (st.spotifyApiConnected) {
+          permBtn.style.display = "none";
+        } else {
+          permBtn.style.display = "";
+          permBtn.className = "mini-action-btn green-btn";
+          permBtn.textContent = "🎧 Spotify Hesabını Bağla";
+        }
+      } else {
+        permBtn.style.display = st.hasAccess ? "none" : "";
+      }
+    }
 
     const pinBtn = document.getElementById("yksMediaPinBtn");
     if (pinBtn) pinBtn.classList.toggle("active", Boolean(isMiniDockPinned));
@@ -1307,7 +1324,7 @@
     try {
       const parsed = typeof jsonStr === "string" ? JSON.parse(jsonStr) : jsonStr;
       if (parsed && typeof parsed === "object") {
-        const isPlaceholder = !parsed.hasSession || parsed.title === "Medya Hazır" || parsed.title === "Müzik Çalıyor";
+        const isPlaceholder = !parsed.hasSession || parsed.title === "Medya Hazır" || parsed.title === "Müzik Çalıyor" || parsed.title === "Spotify Bağlı";
         if (!isPlaceholder && parsed.title) {
           const prevArt = (lastValidMediaTrack && lastValidMediaTrack.title === parsed.title) ? (lastValidMediaTrack.artDataUrl || "") : "";
           const curArt = (parsed.artDataUrl && parsed.artDataUrl.startsWith("data:image/")) ? parsed.artDataUrl : prevArt;
@@ -1689,12 +1706,14 @@
     document.getElementById("yksMiniNextBtn").addEventListener("click", (ev) => { ev.stopPropagation(); window.AndroidApp.mediaAction("next"); });
 
     document.getElementById("yksMediaVolIconBtn").addEventListener("click", () => {
-      if (latestMediaState.remotePlayback && !latestMediaState.headphoneConnected) return;
+      const canRemoteVol = Boolean(latestMediaState.spotifyApiConnected && latestMediaState.spotifySupportsVolume);
+      if (latestMediaState.remotePlayback && !latestMediaState.headphoneConnected && !canRemoteVol) return;
       window.AndroidApp.mediaAction("mute");
     });
     document.getElementById("yksMediaVolSlider").addEventListener("input", (ev) => {
       const pct = Number(ev.target.value);
-      if (latestMediaState.remotePlayback && !latestMediaState.headphoneConnected) {
+      const canRemoteVol = Boolean(latestMediaState.spotifyApiConnected && latestMediaState.spotifySupportsVolume);
+      if (latestMediaState.remotePlayback && !latestMediaState.headphoneConnected && !canRemoteVol) {
         ev.target.value = "0";
         styleRangeFill(ev.target, 0, true);
         return;
@@ -1725,7 +1744,13 @@
     });
 
     document.getElementById("yksMediaOpenAppBtn").addEventListener("click", () => window.AndroidApp.mediaAction("open_app"));
-    document.getElementById("yksMediaPermBtn").addEventListener("click", () => window.AndroidApp.mediaAction("open_permission"));
+    document.getElementById("yksMediaPermBtn").addEventListener("click", () => {
+      if (typeof window.AndroidApp.spotifyLogin === "function" && !latestMediaState.spotifyApiConnected) {
+        window.AndroidApp.spotifyLogin();
+      } else {
+        window.AndroidApp.mediaAction("open_permission");
+      }
+    });
 
     if (typeof togglePanel === "function") {
       const origTogglePanel = togglePanel;
@@ -1745,7 +1770,7 @@
     pollMediaStateFromAndroid();
   }
 
-  // --- APK AYARLARI (TAM EKRAN, KÜTÜPHANE KULAKLIK KORUMASI, MEDYA & MİNİ BAR BOYUTU & GITHUB OTA) ---
+  // --- APK AYARLARI (TAM EKRAN, SPOTIFY HESAP BAĞLANTISI, KÜTÜPHANE KULAKLIK KORUMASI, MEDYA & GITHUB OTA) ---
   function refreshOtaPanelUI(customMsg, isErr) {
     const statusEl = document.getElementById("otaStatusLine");
     const metaEl = document.getElementById("otaMetaBadge");
@@ -1754,6 +1779,10 @@
     const fullChk = document.getElementById("otaFullscreenChk");
     const guardSel = document.getElementById("otaSpeakerGuardSelect");
     const remotePhoneInp = document.getElementById("otaRemotePhoneInput");
+    const spBadge = document.getElementById("yksSpotifyStatusBadge");
+    const spLoginBtn = document.getElementById("yksSpotifyLoginBtn");
+    const spConnActions = document.getElementById("yksSpotifyConnectedRow");
+    const spClientInp = document.getElementById("yksSpotifyClientIdInput");
     if (!window.AndroidApp || typeof window.AndroidApp.getOtaInfo !== "function") return;
     try {
       const info = JSON.parse(window.AndroidApp.getOtaInfo() || "{}");
@@ -1766,10 +1795,22 @@
       if (remotePhoneInp && document.activeElement !== remotePhoneInp) {
         remotePhoneInp.value = info.remotePhoneName || "Xiaomi 13";
       }
+      if (spClientInp && document.activeElement !== spClientInp && info.spotifyClientId) {
+        spClientInp.value = info.spotifyClientId;
+      }
+      const spConnected = Boolean(info.spotifyConnected);
+      if (spBadge) {
+        spBadge.textContent = spConnected
+          ? `✅ Bağlı${info.spotifyUserName ? " · " + info.spotifyUserName : ""}`
+          : "⚪ Bağlı değil";
+        spBadge.style.color = spConnected ? "#1ed760" : "var(--muted)";
+      }
+      if (spLoginBtn) spLoginBtn.style.display = spConnected ? "none" : "";
+      if (spConnActions) spConnActions.style.display = spConnected ? "flex" : "none";
       if (metaEl) {
         const srcLabel = info.source === "github"
           ? `🌐 GitHub${info.commit ? " #" + info.commit : ""}`
-          : (info.source === "local" ? "📁 Yerel Dosya" : `📦 Dahili v${info.appVersion || "1.8.0"}`);
+          : (info.source === "local" ? "📁 Yerel Dosya" : `📦 Dahili v${info.appVersion || "2.0.0"}`);
         metaEl.textContent = srcLabel;
       }
       if (statusEl) {
@@ -1795,6 +1836,11 @@
     }
   };
 
+  window.__yksOnSpotifyAuthChanged = function() {
+    refreshOtaPanelUI();
+    pollMediaStateFromAndroid();
+  };
+
   function mountOtaSettingsCard() {
     if (!window.AndroidApp || typeof window.AndroidApp.getOtaInfo !== "function") return;
     if (document.getElementById("yksOtaSection")) {
@@ -1816,6 +1862,26 @@
         <input type="checkbox" id="otaFullscreenChk" checked style="width:15px; height:15px; accent-color:var(--cyan);">
         <span>🖥️ Tam Ekran Modu (Üst saat & alt çubuğu gizle)</span>
       </label>
+
+      <div style="display:flex; flex-direction:column; gap:6px; padding:8px 9px; border-radius:10px; background:rgba(30,215,96,.08); border:1px solid rgba(30,215,96,.3);">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+          <span style="font-size:.68rem; font-weight:800; color:#1ed760;">🎧 Spotify Hesabı (Direkt)</span>
+          <span id="yksSpotifyStatusBadge" style="font-size:.63rem; font-weight:750; color:var(--muted);">⚪ Bağlı değil</span>
+        </div>
+        <button type="button" id="yksSpotifyLoginBtn" class="mini-action-btn green-btn" style="width:100%; padding:7px; font-size:.7rem;">🎧 Spotify ile Bağlan</button>
+        <div id="yksSpotifyConnectedRow" style="display:none; gap:5px;">
+          <button type="button" id="yksSpotifyDevicesBtn" class="mini-action-btn cyan-btn" style="flex:1; padding:6px; font-size:.66rem;">📱 Cihaz Seç</button>
+          <button type="button" id="yksSpotifyRefreshBtn" class="mini-action-btn" style="padding:6px 9px; font-size:.66rem;">🔄</button>
+          <button type="button" id="yksSpotifyLogoutBtn" class="mini-action-btn" style="padding:6px 9px; font-size:.66rem; color:#ff8585;">🔌 Kes</button>
+        </div>
+        <details style="font-size:.62rem; color:var(--muted);">
+          <summary style="cursor:pointer; user-select:none;">Gelişmiş (Client ID)</summary>
+          <div style="display:flex; gap:4px; margin-top:5px;">
+            <input type="text" id="yksSpotifyClientIdInput" placeholder="Spotify Client ID" style="flex:1; min-width:0; padding:4px 7px; border-radius:7px; border:1px solid rgba(255,255,255,.15); background:rgba(0,0,0,.4); color:var(--text); font-size:.63rem; outline:none;">
+            <button type="button" id="yksSpotifySaveClientBtn" class="mini-action-btn" style="padding:4px 8px; font-size:.63rem;">Kaydet</button>
+          </div>
+        </details>
+      </div>
 
       <div style="display:flex; flex-direction:column; gap:5px; padding:7px 9px; border-radius:10px; background:rgba(255,166,77,.07); border:1px solid rgba(255,166,77,.24);">
         <label for="otaSpeakerGuardSelect" style="font-size:.67rem; font-weight:750; color:#ffbe76;">🛡️ Kütüphane Hoparlör Koruması</label>
@@ -1878,6 +1944,37 @@
     } else {
       settingsPanel.appendChild(section);
     }
+
+    document.getElementById("yksSpotifyLoginBtn").addEventListener("click", () => {
+      if (typeof window.AndroidApp.spotifyLogin === "function") {
+        window.AndroidApp.spotifyLogin();
+      }
+    });
+    document.getElementById("yksSpotifyDevicesBtn").addEventListener("click", () => {
+      if (typeof window.AndroidApp.spotifyOpenDevicePicker === "function") {
+        window.AndroidApp.spotifyOpenDevicePicker();
+      }
+    });
+    document.getElementById("yksSpotifyRefreshBtn").addEventListener("click", () => {
+      if (typeof window.AndroidApp.spotifyRefreshNow === "function") {
+        window.AndroidApp.spotifyRefreshNow();
+        refreshOtaPanelUI("🔄 Spotify durumu yenileniyor...", false);
+      }
+    });
+    document.getElementById("yksSpotifyLogoutBtn").addEventListener("click", () => {
+      if (!confirm("Spotify hesap bağlantısını kesmek istiyor musunuz?")) return;
+      if (typeof window.AndroidApp.spotifyDisconnect === "function") {
+        window.AndroidApp.spotifyDisconnect();
+      }
+      refreshOtaPanelUI("Spotify bağlantısı kesildi", false);
+    });
+    document.getElementById("yksSpotifySaveClientBtn").addEventListener("click", () => {
+      const val = (document.getElementById("yksSpotifyClientIdInput").value || "").trim();
+      if (typeof window.AndroidApp.spotifySetClientId === "function") {
+        window.AndroidApp.spotifySetClientId(val);
+        refreshOtaPanelUI("✓ Spotify Client ID kaydedildi", false);
+      }
+    });
 
     document.getElementById("otaFullscreenChk").addEventListener("change", (ev) => {
       if (typeof window.AndroidApp.setFullscreenMode === "function") {
