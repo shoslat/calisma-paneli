@@ -1931,11 +1931,24 @@
         flOpenBtn.textContent = hasOverlayPerm ? "🗗 Yüzen Pencereyi Şimdi Aç" : "🔓 Üstte Gösterme İznini Ver";
         flOpenBtn.className = hasOverlayPerm ? "mini-action-btn cyan-btn" : "mini-action-btn green-btn";
       }
+      const flScale = Math.max(0.65, Math.min(1.65, Number(info.floatStopwatchScale) || 1.0));
+      const flPct = Math.round(flScale * 100);
+      const flPctEl = document.getElementById("yksFloatSwScalePct");
+      const flSliderEl = document.getElementById("yksFloatSwScaleSlider");
+      if (flPctEl) flPctEl.textContent = `${flPct}%`;
+      if (flSliderEl && document.activeElement !== flSliderEl) {
+        flSliderEl.value = String(flPct);
+        styleRangeFill(flSliderEl, flPct - 65, true);
+      }
+      document.querySelectorAll(".js-float-sw-chip").forEach(ch => {
+        const s = parseFloat(ch.dataset.scale);
+        ch.classList.toggle("active", Math.abs(s - flScale) < 0.06);
+      });
 
       if (metaEl) {
         const srcLabel = info.source === "github"
           ? `🌐 GitHub${info.commit ? " #" + info.commit : ""}`
-          : (info.source === "local" ? "📁 Yerel Dosya" : `📦 Dahili v${info.appVersion || "2.1.0"}`);
+          : (info.source === "local" ? "📁 Yerel Dosya" : `📦 Dahili v${info.appVersion || "2.1.1"}`);
         metaEl.textContent = srcLabel;
       }
       if (statusEl) {
@@ -2027,6 +2040,16 @@
           <input type="checkbox" id="yksFloatSwAutoChk" checked style="width:14px; height:14px; accent-color:#38d9c0;">
           <span>Kronometre çalışırken başka uygulamaya geçince otomatik aç</span>
         </label>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; font-size:.64rem; color:var(--text); font-weight:700;">
+          <span>📐 Boyut (<span id="yksFloatSwScalePct">100%</span>)</span>
+          <div class="yks-size-presets">
+            <button type="button" class="yks-size-chip js-float-sw-chip" data-scale="0.75">S</button>
+            <button type="button" class="yks-size-chip js-float-sw-chip" data-scale="1">M</button>
+            <button type="button" class="yks-size-chip js-float-sw-chip" data-scale="1.25">L</button>
+            <button type="button" class="yks-size-chip js-float-sw-chip" data-scale="1.5">XL</button>
+          </div>
+        </div>
+        <input type="range" id="yksFloatSwScaleSlider" class="yks-range vol" min="65" max="165" value="100">
         <button type="button" id="yksFloatSwOpenBtn" class="mini-action-btn cyan-btn" style="width:100%; padding:6px; font-size:.68rem;">🗗 Yüzen Pencereyi Şimdi Aç</button>
       </div>
 
@@ -2117,6 +2140,32 @@
         window.AndroidApp.setAutoFloatStopwatch(Boolean(ev.target.checked));
       }
       refreshOtaPanelUI(ev.target.checked ? "⏱️ Yüzen kronometre otomatik açılacak" : "Yüzen kronometre otomatik açılma kapatıldı", false);
+    });
+    const applyFloatSwScaleFromUi = (scaleVal) => {
+      const clamped = Math.max(0.65, Math.min(1.65, Number(scaleVal) || 1.0));
+      const pct = Math.round(clamped * 100);
+      const pctEl = document.getElementById("yksFloatSwScalePct");
+      const slEl = document.getElementById("yksFloatSwScaleSlider");
+      if (pctEl) pctEl.textContent = `${pct}%`;
+      if (slEl) {
+        slEl.value = String(pct);
+        styleRangeFill(slEl, pct - 65, true);
+      }
+      document.querySelectorAll(".js-float-sw-chip").forEach(ch => {
+        const s = parseFloat(ch.dataset.scale);
+        ch.classList.toggle("active", Math.abs(s - clamped) < 0.06);
+      });
+      if (typeof window.AndroidApp.setFloatStopwatchScale === "function") {
+        window.AndroidApp.setFloatStopwatchScale(clamped);
+      }
+    };
+    document.getElementById("yksFloatSwScaleSlider").addEventListener("input", (ev) => {
+      applyFloatSwScaleFromUi(Number(ev.target.value) / 100);
+    });
+    document.querySelectorAll(".js-float-sw-chip").forEach(ch => {
+      ch.addEventListener("click", () => {
+        applyFloatSwScaleFromUi(parseFloat(ch.dataset.scale));
+      });
     });
     document.getElementById("yksFloatSwOpenBtn").addEventListener("click", () => {
       syncStopwatchToNative();
