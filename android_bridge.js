@@ -104,14 +104,57 @@
     };
   }
 
-  // Arka planda geçirilen sürede kronometre sapmasını önle (bölünmüş ekranda çift sayım yapmaz)
+  // Arka planda geçirilen sürede kronometre sapmasını önle & Yüzen Kronometre ile birebir senkronize et
   let swPausedTimestamp = 0;
   let swPausedSecSnapshot = 0;
+  let nativeSwSyncJustApplied = false;
+
+  function computeNativeSessionInfo() {
+    let label = "Serbest";
+    let endWallMs = 0;
+    try {
+      const now = new Date();
+      const curMin = now.getHours() * 60 + now.getMinutes();
+      if (typeof dynamicSchedule !== "undefined" && Array.isArray(dynamicSchedule)) {
+        let item = null;
+        for (let i = 0; i < dynamicSchedule.length; i++) {
+          const sM = dynamicSchedule[i].startM ?? (typeof timeToMinutes === "function" ? timeToMinutes(dynamicSchedule[i].start) : 0);
+          const eM = dynamicSchedule[i].endM ?? (typeof timeToMinutes === "function" ? timeToMinutes(dynamicSchedule[i].end) : 0);
+          if (curMin >= sM && curMin < eM) { item = dynamicSchedule[i]; break; }
+        }
+        if (typeof manualPhaseOverride !== "undefined" && manualPhaseOverride === "mola") {
+          label = "Mola";
+          endWallMs = 0;
+        } else if (item) {
+          label = (item.type === "mola" || item.type === "ders_araligi") ? "Mola" : "Oturum";
+          const eM = item.endM ?? (typeof timeToMinutes === "function" ? timeToMinutes(item.end) : 0);
+          if (eM > 0) {
+            const endDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), Math.floor(eM / 60), eM % 60, 0, 0);
+            endWallMs = endDate.getTime();
+          }
+        }
+      }
+    } catch (e) {}
+    return { label, endWallMs };
+  }
+
+  function syncStopwatchToNative() {
+    if (!window.AndroidApp || typeof window.AndroidApp.syncStopwatchState !== "function") return;
+    try {
+      const curSec = typeof swSec !== "undefined" ? (Number(swSec) || 0) : 0;
+      const running = Boolean(typeof swInt !== "undefined" && swInt);
+      const lessonName = typeof getActiveStopwatchLessonName === "function" ? (getActiveStopwatchLessonName() || "Çalışma Oturumu") : "Çalışma Oturumu";
+      const sess = computeNativeSessionInfo();
+      window.AndroidApp.syncStopwatchState(curSec, running, lessonName, sess.label, sess.endWallMs);
+    } catch (e) {}
+  }
+
   if (typeof startSw === "function") {
     const origStartSw = startSw;
     startSw = function() {
       origStartSw();
       try { window.AndroidApp.setKeepScreenOn(true); } catch (e) {}
+      syncStopwatchToNative();
     };
   }
   if (typeof stopSw === "function") {
@@ -121,10 +164,54 @@
       swPausedTimestamp = 0;
       swPausedSecSnapshot = 0;
       try { window.AndroidApp.setKeepScreenOn(false); } catch (e) {}
+      syncStopwatchToNative();
+    };
+  }
+  if (typeof resetSw === "function") {
+    const origResetSw = resetSw;
+    resetSw = function() {
+      origResetSw();
+      syncStopwatchToNative();
     };
   }
 
+  setInterval(() => {
+    if (typeof swInt !== "undefined" && swInt) {
+      syncStopwatchToNative();
+    }
+  }, 1000);
+
+  window.__yksApplyNativeStopwatchSync = function(finalSec, isRunning, deltaSec) {
+    try {
+      nativeSwSyncJustApplied = true;
+      swPausedTimestamp = 0;
+      swPausedSecSnapshot = 0;
+      const cleanSec = Math.max(0, Number(finalSec) || 0);
+      const cleanDelta = Math.max(0, Number(deltaSec) || 0);
+
+      if (typeof swSec !== "undefined") {
+        swSec = cleanSec;
+      }
+      if (cleanDelta > 0 && cleanDelta < 43200 && typeof getActiveStopwatchLessonName === "function" && typeof getActiveDayIndex === "function") {
+        const activeLesson = getActiveStopwatchLessonName();
+        const activeDay = getActiveDayIndex();
+        lessonStudySecMap[activeLesson] = (Number(lessonStudySecMap[activeLesson]) || 0) + cleanDelta;
+        dayStudySecMap[activeDay] = (Number(dayStudySecMap[activeDay]) || 0) + cleanDelta;
+      }
+      if (isRunning && typeof startSw === "function" && !(typeof swInt !== "undefined" && swInt)) {
+        startSw();
+      } else if (!isRunning && typeof stopSw === "function" && (typeof swInt !== "undefined" && swInt)) {
+        stopSw();
+      }
+      if (typeof renderSw === "function") renderSw();
+      if (typeof safeStorage !== "undefined") safeStorage.setItem("lg_sapiens_sw", String(cleanSec));
+      if (typeof saveLessonStopwatchMaps === "function") saveLessonStopwatchMaps();
+      syncStopwatchToNative();
+    } catch (e) {}
+  };
+
   window.__yksOnPause = function() {
+    syncStopwatchToNative();
     if (typeof swInt !== "undefined" && swInt) {
       swPausedTimestamp = Date.now();
       swPausedSecSnapshot = typeof swSec !== "undefined" ? swSec : 0;
@@ -137,7 +224,11 @@
   };
 
   window.__yksOnResume = function() {
-    if (typeof swInt !== "undefined" && swInt && swPausedTimestamp > 0) {
+    if (nativeSwSyncJustApplied) {
+      nativeSwSyncJustApplied = false;
+      swPausedTimestamp = 0;
+      swPausedSecSnapshot = 0;
+    } else if (typeof swInt !== "undefined" && swInt && swPausedTimestamp > 0) {
       const wallDelta = Math.floor((Date.now() - swPausedTimestamp) / 1000);
       const alreadyTicked = Math.max(0, swSec - swPausedSecSnapshot);
       const missedSec = wallDelta - alreadyTicked;
@@ -157,6 +248,7 @@
       }
     }
     if (typeof updateScheduleEngine === "function") updateScheduleEngine(true);
+    syncStopwatchToNative();
     pollMediaStateFromAndroid();
   };
 
@@ -1801,6 +1893,9 @@
     const spLoginBtn = document.getElementById("yksSpotifyLoginBtn");
     const spConnActions = document.getElementById("yksSpotifyConnectedRow");
     const spClientInp = document.getElementById("yksSpotifyClientIdInput");
+    const flBadge = document.getElementById("yksFloatSwBadge");
+    const flAutoChk = document.getElementById("yksFloatSwAutoChk");
+    const flOpenBtn = document.getElementById("yksFloatSwOpenBtn");
     if (!window.AndroidApp || typeof window.AndroidApp.getOtaInfo !== "function") return;
     try {
       const info = JSON.parse(window.AndroidApp.getOtaInfo() || "{}");
@@ -1825,10 +1920,22 @@
       }
       if (spLoginBtn) spLoginBtn.style.display = spConnected ? "none" : "";
       if (spConnActions) spConnActions.style.display = spConnected ? "flex" : "none";
+
+      const hasOverlayPerm = Boolean(info.overlayPermissionGranted);
+      if (flBadge) {
+        flBadge.textContent = hasOverlayPerm ? "✅ İzin Verildi" : "⚠️ İzin Gerekli";
+        flBadge.style.color = hasOverlayPerm ? "#38d9c0" : "#ffbe76";
+      }
+      if (flAutoChk) flAutoChk.checked = info.autoFloatStopwatch !== false;
+      if (flOpenBtn) {
+        flOpenBtn.textContent = hasOverlayPerm ? "🗗 Yüzen Pencereyi Şimdi Aç" : "🔓 Üstte Gösterme İznini Ver";
+        flOpenBtn.className = hasOverlayPerm ? "mini-action-btn cyan-btn" : "mini-action-btn green-btn";
+      }
+
       if (metaEl) {
         const srcLabel = info.source === "github"
           ? `🌐 GitHub${info.commit ? " #" + info.commit : ""}`
-          : (info.source === "local" ? "📁 Yerel Dosya" : `📦 Dahili v${info.appVersion || "2.0.0"}`);
+          : (info.source === "local" ? "📁 Yerel Dosya" : `📦 Dahili v${info.appVersion || "2.1.0"}`);
         metaEl.textContent = srcLabel;
       }
       if (statusEl) {
@@ -1859,6 +1966,36 @@
     pollMediaStateFromAndroid();
   };
 
+  window.__yksRefreshFloatSettingsUi = function() {
+    refreshOtaPanelUI();
+  };
+
+  function mountFloatingStopwatchButton() {
+    if (!window.AndroidApp || typeof window.AndroidApp.openFloatingStopwatchNow !== "function") return;
+    if (document.getElementById("yksFloatSwHeaderBtn")) return;
+    const blurBtn = document.getElementById("swBlurToggle");
+    if (!blurBtn || !blurBtn.parentElement) return;
+
+    const wrap = document.createElement("div");
+    wrap.style.cssText = "display:inline-flex; align-items:center; gap:5px;";
+    const floatBtn = document.createElement("button");
+    floatBtn.type = "button";
+    floatBtn.id = "yksFloatSwHeaderBtn";
+    floatBtn.className = "mini-icon";
+    floatBtn.title = "Yüzen Kronometre Penceresini Aç";
+    floatBtn.style.cssText = "cursor:pointer; border:none; font-size:.82rem;";
+    floatBtn.textContent = "🗗";
+    floatBtn.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      syncStopwatchToNative();
+      window.AndroidApp.openFloatingStopwatchNow();
+    });
+
+    blurBtn.parentElement.insertBefore(wrap, blurBtn);
+    wrap.appendChild(floatBtn);
+    wrap.appendChild(blurBtn);
+  }
+
   function mountOtaSettingsCard() {
     if (!window.AndroidApp || typeof window.AndroidApp.getOtaInfo !== "function") return;
     if (document.getElementById("yksOtaSection")) {
@@ -1880,6 +2017,18 @@
         <input type="checkbox" id="otaFullscreenChk" checked style="width:15px; height:15px; accent-color:var(--cyan);">
         <span>🖥️ Tam Ekran Modu (Üst saat & alt çubuğu gizle)</span>
       </label>
+
+      <div style="display:flex; flex-direction:column; gap:6px; padding:8px 9px; border-radius:10px; background:rgba(56,217,192,.08); border:1px solid rgba(56,217,192,.3);">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+          <span style="font-size:.68rem; font-weight:800; color:#38d9c0;">⏱️ Yüzen Kronometre Penceresi</span>
+          <span id="yksFloatSwBadge" style="font-size:.62rem; font-weight:750; color:#ffbe76;">⚠️ İzin Gerekli</span>
+        </div>
+        <label style="display:flex; align-items:center; gap:7px; font-size:.66rem; color:var(--text); cursor:pointer;">
+          <input type="checkbox" id="yksFloatSwAutoChk" checked style="width:14px; height:14px; accent-color:#38d9c0;">
+          <span>Kronometre çalışırken başka uygulamaya geçince otomatik aç</span>
+        </label>
+        <button type="button" id="yksFloatSwOpenBtn" class="mini-action-btn cyan-btn" style="width:100%; padding:6px; font-size:.68rem;">🗗 Yüzen Pencereyi Şimdi Aç</button>
+      </div>
 
       <div style="display:flex; flex-direction:column; gap:6px; padding:8px 9px; border-radius:10px; background:rgba(30,215,96,.08); border:1px solid rgba(30,215,96,.3);">
         <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
@@ -1962,6 +2111,19 @@
     } else {
       settingsPanel.appendChild(section);
     }
+
+    document.getElementById("yksFloatSwAutoChk").addEventListener("change", (ev) => {
+      if (typeof window.AndroidApp.setAutoFloatStopwatch === "function") {
+        window.AndroidApp.setAutoFloatStopwatch(Boolean(ev.target.checked));
+      }
+      refreshOtaPanelUI(ev.target.checked ? "⏱️ Yüzen kronometre otomatik açılacak" : "Yüzen kronometre otomatik açılma kapatıldı", false);
+    });
+    document.getElementById("yksFloatSwOpenBtn").addEventListener("click", () => {
+      syncStopwatchToNative();
+      if (typeof window.AndroidApp.openFloatingStopwatchNow === "function") {
+        window.AndroidApp.openFloatingStopwatchNow();
+      }
+    });
 
     document.getElementById("yksSpotifyLoginBtn").addEventListener("click", () => {
       if (typeof window.AndroidApp.spotifyLogin === "function") {
@@ -2096,6 +2258,8 @@
   function bootNativeUi() {
     mountOtaSettingsCard();
     mountMediaControllerUI();
+    mountFloatingStopwatchButton();
+    syncStopwatchToNative();
   }
 
   if (document.readyState === "loading") {
