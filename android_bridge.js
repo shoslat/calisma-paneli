@@ -138,14 +138,37 @@
     return { label, endWallMs };
   }
 
+  let suppressCloudPush = false;
+  window.__yksCloudSyncConnected = false;
+  window.__yksCloudRemoteMeta = null;
+
   function syncStopwatchToNative() {
     if (!window.AndroidApp || typeof window.AndroidApp.syncStopwatchState !== "function") return;
     try {
       const curSec = typeof swSec !== "undefined" ? (Number(swSec) || 0) : 0;
       const running = Boolean(typeof swInt !== "undefined" && swInt);
-      const lessonName = typeof getActiveStopwatchLessonName === "function" ? (getActiveStopwatchLessonName() || "Çalışma Oturumu") : "Çalışma Oturumu";
+      const localLesson = typeof getActiveStopwatchLessonName === "function" ? (getActiveStopwatchLessonName() || "Çalışma Oturumu") : "Çalışma Oturumu";
+      const lessonName = (window.__yksCloudRemoteMeta && window.__yksCloudRemoteMeta.lesson && (Date.now() - window.__yksCloudRemoteMeta.syncedAt < 7200000))
+        ? window.__yksCloudRemoteMeta.lesson
+        : localLesson;
       const sess = computeNativeSessionInfo();
       window.AndroidApp.syncStopwatchState(curSec, running, lessonName, sess.label, sess.endWallMs);
+    } catch (e) {}
+  }
+
+  function pushStopwatchToCloud() {
+    if (suppressCloudPush) return;
+    if (!window.AndroidApp || typeof window.AndroidApp.pushCloudStopwatchState !== "function") return;
+    try {
+      const curSec = typeof swSec !== "undefined" ? (Number(swSec) || 0) : 0;
+      const running = Boolean(typeof swInt !== "undefined" && swInt);
+      const localLesson = typeof getActiveStopwatchLessonName === "function" ? (getActiveStopwatchLessonName() || "Çalışma Oturumu") : "Çalışma Oturumu";
+      const remoteMeta = window.__yksCloudRemoteMeta;
+      const lessonName = (remoteMeta && remoteMeta.lesson && localLesson === "Çalışma Oturumu") ? remoteMeta.lesson : localLesson;
+      const sess = computeNativeSessionInfo();
+      const finalLabel = (sess.endWallMs > 0) ? sess.label : ((remoteMeta && remoteMeta.sessionLabel) || sess.label);
+      const finalEndMs = (sess.endWallMs > 0) ? sess.endWallMs : ((remoteMeta && remoteMeta.sessionEndMs) || 0);
+      window.AndroidApp.pushCloudStopwatchState(curSec, running, lessonName, finalLabel, finalEndMs);
     } catch (e) {}
   }
 
@@ -155,6 +178,7 @@
       origStartSw();
       try { window.AndroidApp.setKeepScreenOn(true); } catch (e) {}
       syncStopwatchToNative();
+      pushStopwatchToCloud();
     };
   }
   if (typeof stopSw === "function") {
@@ -165,6 +189,7 @@
       swPausedSecSnapshot = 0;
       try { window.AndroidApp.setKeepScreenOn(false); } catch (e) {}
       syncStopwatchToNative();
+      pushStopwatchToCloud();
     };
   }
   if (typeof resetSw === "function") {
@@ -172,6 +197,7 @@
     resetSw = function() {
       origResetSw();
       syncStopwatchToNative();
+      pushStopwatchToCloud();
     };
   }
 
@@ -184,6 +210,7 @@
   window.__yksApplyNativeStopwatchSync = function(finalSec, isRunning, deltaSec) {
     try {
       nativeSwSyncJustApplied = true;
+      suppressCloudPush = true;
       swPausedTimestamp = 0;
       swPausedSecSnapshot = 0;
       const cleanSec = Math.max(0, Number(finalSec) || 0);
@@ -207,7 +234,63 @@
       if (typeof safeStorage !== "undefined") safeStorage.setItem("lg_sapiens_sw", String(cleanSec));
       if (typeof saveLessonStopwatchMaps === "function") saveLessonStopwatchMaps();
       syncStopwatchToNative();
-    } catch (e) {}
+    } catch (e) {
+    } finally {
+      suppressCloudPush = false;
+    }
+  };
+
+  window.__yksApplyCloudStopwatchSync = function(remoteSec, remoteRunning, remoteLesson, remoteSessLabel, remoteSessEndMs) {
+    try {
+      suppressCloudPush = true;
+      const cleanSec = Math.max(0, Number(remoteSec) || 0);
+      const prevSec = typeof swSec !== "undefined" ? (Number(swSec) || 0) : 0;
+      const delta = cleanSec - prevSec;
+
+      window.__yksCloudRemoteMeta = {
+        lesson: remoteLesson || "",
+        sessionLabel: remoteSessLabel || "",
+        sessionEndMs: Number(remoteSessEndMs) || 0,
+        syncedAt: Date.now()
+      };
+
+      if (typeof swSec !== "undefined") {
+        swSec = cleanSec;
+      }
+      if (delta > 0 && delta < 43200 && typeof getActiveStopwatchLessonName === "function" && typeof getActiveDayIndex === "function") {
+        const activeLesson = getActiveStopwatchLessonName();
+        const activeDay = getActiveDayIndex();
+        lessonStudySecMap[activeLesson] = (Number(lessonStudySecMap[activeLesson]) || 0) + delta;
+        dayStudySecMap[activeDay] = (Number(dayStudySecMap[activeDay]) || 0) + delta;
+      }
+      if (remoteRunning && typeof startSw === "function" && !(typeof swInt !== "undefined" && swInt)) {
+        startSw();
+      } else if (!remoteRunning && typeof stopSw === "function" && (typeof swInt !== "undefined" && swInt)) {
+        stopSw();
+      }
+      if (typeof renderSw === "function") renderSw();
+      if (typeof safeStorage !== "undefined") safeStorage.setItem("lg_sapiens_sw", String(cleanSec));
+      if (typeof saveLessonStopwatchMaps === "function") saveLessonStopwatchMaps();
+      syncStopwatchToNative();
+      if (typeof window.__yksOnStandbyCloudUpdated === "function") {
+        window.__yksOnStandbyCloudUpdated();
+      }
+    } catch (e) {
+    } finally {
+      suppressCloudPush = false;
+    }
+  };
+
+  window.__yksOnCloudSyncStatus = function(connected) {
+    window.__yksCloudSyncConnected = Boolean(connected);
+    const badge = document.getElementById("yksCloudSyncBadge");
+    if (badge) {
+      badge.textContent = connected ? "🟢 Canlı Bağlı" : "⚪ Bekleniyor";
+      badge.style.color = connected ? "#1ed760" : "var(--muted)";
+    }
+    if (typeof window.__yksOnStandbyCloudUpdated === "function") {
+      window.__yksOnStandbyCloudUpdated();
+    }
   };
 
   window.__yksOnPause = function() {
@@ -1945,10 +2028,19 @@
         ch.classList.toggle("active", Math.abs(s - flScale) < 0.06);
       });
 
+      const csBadge = document.getElementById("yksCloudSyncBadge");
+      const csChk = document.getElementById("yksCloudSyncChk");
+      if (csChk) csChk.checked = info.cloudSyncEnabled !== false;
+      window.__yksCloudSyncConnected = Boolean(info.cloudSyncConnected);
+      if (csBadge) {
+        csBadge.textContent = info.cloudSyncConnected ? "🟢 Canlı Bağlı" : "⚪ Bekleniyor";
+        csBadge.style.color = info.cloudSyncConnected ? "#1ed760" : "var(--muted)";
+      }
+
       if (metaEl) {
         const srcLabel = info.source === "github"
           ? `🌐 GitHub${info.commit ? " #" + info.commit : ""}`
-          : (info.source === "local" ? "📁 Yerel Dosya" : `📦 Dahili v${info.appVersion || "2.1.1"}`);
+          : (info.source === "local" ? "📁 Yerel Dosya" : `📦 Dahili v${info.appVersion || "2.2.0"}`);
         metaEl.textContent = srcLabel;
       }
       if (statusEl) {
@@ -2030,6 +2122,17 @@
         <input type="checkbox" id="otaFullscreenChk" checked style="width:15px; height:15px; accent-color:var(--cyan);">
         <span>🖥️ Tam Ekran Modu (Üst saat & alt çubuğu gizle)</span>
       </label>
+
+      <div style="display:flex; flex-direction:column; gap:5px; padding:8px 9px; border-radius:10px; background:rgba(168,85,247,.09); border:1px solid rgba(168,85,247,.32);">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+          <span style="font-size:.68rem; font-weight:800; color:#d8b4fe;">☁️ Tablet ↔ Telefon Canlı Eşitleme</span>
+          <span id="yksCloudSyncBadge" style="font-size:.62rem; font-weight:750; color:var(--muted);">⚪ Bekleniyor</span>
+        </div>
+        <label style="display:flex; align-items:center; gap:7px; font-size:.66rem; color:var(--text); cursor:pointer;">
+          <input type="checkbox" id="yksCloudSyncChk" checked style="width:14px; height:14px; accent-color:#c084fc;">
+          <span>Kronometre & dersi iki cihazda anlık senkronize et</span>
+        </label>
+      </div>
 
       <div style="display:flex; flex-direction:column; gap:6px; padding:8px 9px; border-radius:10px; background:rgba(56,217,192,.08); border:1px solid rgba(56,217,192,.3);">
         <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
@@ -2134,6 +2237,13 @@
     } else {
       settingsPanel.appendChild(section);
     }
+
+    document.getElementById("yksCloudSyncChk").addEventListener("change", (ev) => {
+      if (typeof window.AndroidApp.setCloudSyncEnabled === "function") {
+        window.AndroidApp.setCloudSyncEnabled(Boolean(ev.target.checked));
+      }
+      refreshOtaPanelUI(ev.target.checked ? "☁️ Tablet ↔ Telefon canlı eşitleme açıldı" : "Canlı eşitleme kapatıldı", false);
+    });
 
     document.getElementById("yksFloatSwAutoChk").addEventListener("change", (ev) => {
       if (typeof window.AndroidApp.setAutoFloatStopwatch === "function") {
