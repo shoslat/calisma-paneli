@@ -1153,6 +1153,49 @@
         .yks-skip-btn { width: calc(32px * var(--ps)); height: calc(32px * var(--ps)); }
         .yks-skip-btn svg { width: calc(20px * var(--ps)); height: calc(20px * var(--ps)); }
       }
+
+      /* Dokunma mavi parlama kaldırıcı + Müzik sekmesi gizleme + Telefon/Tablet Modu */
+      .yks-media-panel *,
+      .yks-media-mini-dock *,
+      #yksOtaSection button,
+      #yksOtaSection label,
+      .toolbar button {
+        -webkit-tap-highlight-color: transparent;
+      }
+      body.yks-hide-music-tab #yksMediaToolbarBtn,
+      body.yks-hide-music-tab #yksMediaMiniDock,
+      body.yks-hide-music-tab #yksMediaPanel {
+        display: none !important;
+      }
+      .yks-mode-seg {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 5px;
+      }
+      .yks-mode-btn {
+        border: 1px solid rgba(255,255,255,.14);
+        background: rgba(255,255,255,.05);
+        color: var(--muted);
+        border-radius: 9px;
+        padding: 7px 8px;
+        font-size: .68rem;
+        font-weight: 800;
+        cursor: pointer;
+        transition: background .16s, border-color .16s, color .16s, transform .1s;
+      }
+      .yks-mode-btn:active { transform: scale(.96); }
+      .yks-mode-btn.active {
+        background: rgba(56, 189, 248, 0.2);
+        border-color: rgba(56, 189, 248, 0.65);
+        color: #e0f2fe;
+        box-shadow: 0 0 14px rgba(56, 189, 248, 0.18);
+      }
+      body.yks-mode-phone .toolbar {
+        gap: 4px;
+      }
+      body.yks-mode-phone .yks-media-panel {
+        width: min(calc(300px * var(--ps)), calc(100vw - 14px));
+      }
     `;
     document.head.appendChild(style);
   }
@@ -2037,10 +2080,14 @@
         csBadge.style.color = info.cloudSyncConnected ? "#1ed760" : "var(--muted)";
       }
 
+      const devMode = info.deviceMode === "phone" ? "phone" : "tablet";
+      applyDeviceModeUi(devMode, info.standbyAutoEnabled);
+      applyMusicTabVisibility(loadShowMusicTabPref(), false);
+
       if (metaEl) {
         const srcLabel = info.source === "github"
           ? `🌐 GitHub${info.commit ? " #" + info.commit : ""}`
-          : (info.source === "local" ? "📁 Yerel Dosya" : `📦 Dahili v${info.appVersion || "2.2.0"}`);
+          : (info.source === "local" ? "📁 Yerel Dosya" : `📦 Dahili v${info.appVersion || "2.4.0"}`);
         metaEl.textContent = srcLabel;
       }
       if (statusEl) {
@@ -2058,6 +2105,59 @@
     } catch (e) {}
     updateSizeControlsUI();
   }
+
+  function loadShowMusicTabPref() {
+    try {
+      const saved = (typeof safeStorage !== "undefined" ? safeStorage.getItem("lg_show_music_tab") : localStorage.getItem("lg_show_music_tab"));
+      return saved !== "0";
+    } catch (e) {
+      return true;
+    }
+  }
+
+  function applyMusicTabVisibility(visible, persist) {
+    const show = visible !== false;
+    if (persist) {
+      try {
+        if (typeof safeStorage !== "undefined") safeStorage.setItem("lg_show_music_tab", show ? "1" : "0");
+        else localStorage.setItem("lg_show_music_tab", show ? "1" : "0");
+      } catch (e) {}
+    }
+    document.body.classList.toggle("yks-hide-music-tab", !show);
+    if (!show) {
+      try { toggleMediaPanel(false); } catch (e) {}
+    }
+    const chk = document.getElementById("yksShowMusicTabChk");
+    if (chk) chk.checked = show;
+  }
+
+  function applyDeviceModeUi(mode, standbyAutoVal) {
+    const m = mode === "phone" ? "phone" : "tablet";
+    document.body.classList.toggle("yks-mode-phone", m === "phone");
+    document.body.classList.toggle("yks-mode-tablet", m === "tablet");
+    const pBtn = document.getElementById("yksModePhoneBtn");
+    const tBtn = document.getElementById("yksModeTabletBtn");
+    const desc = document.getElementById("yksDeviceModeDesc");
+    const badge = document.getElementById("yksDeviceModeBadge");
+    if (pBtn) pBtn.classList.toggle("active", m === "phone");
+    if (tBtn) tBtn.classList.toggle("active", m === "tablet");
+    if (badge) badge.textContent = m === "phone" ? "📱 Telefon" : "📟 Tablet";
+    if (desc) {
+      desc.textContent = m === "phone"
+        ? "Yatay koyunca StandBy otomatik açılır · Kompakt düzen"
+        : "Tam geniş çalışma paneli · StandBy isteğe bağlı manuel açılır";
+    }
+    const sbChk = document.getElementById("yksStandbyAutoChk");
+    if (sbChk && typeof standbyAutoVal === "boolean") {
+      sbChk.checked = standbyAutoVal;
+    }
+  }
+
+  window.__yksOnDeviceModeChanged = function(mode) {
+    const m = mode === "phone" ? "phone" : "tablet";
+    applyDeviceModeUi(m, m === "phone");
+    refreshOtaPanelUI(m === "phone" ? "📱 Telefon Modu aktif" : "📟 Tablet Modu aktif", false);
+  };
 
   window.__yksOnOtaStatus = function(msg, isErr) {
     refreshOtaPanelUI(msg, Boolean(isErr));
@@ -2121,6 +2221,23 @@
       <label style="display:flex; align-items:center; gap:7px; font-size:.7rem; color:var(--text); cursor:pointer;">
         <input type="checkbox" id="otaFullscreenChk" checked style="width:15px; height:15px; accent-color:var(--cyan);">
         <span>🖥️ Tam Ekran Modu (Üst saat & alt çubuğu gizle)</span>
+      </label>
+
+      <div id="yksDeviceModeCard" style="display:flex; flex-direction:column; gap:6px; padding:8px 9px; border-radius:10px; background:rgba(56,189,248,.08); border:1px solid rgba(56,189,248,.32);">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+          <span style="font-size:.68rem; font-weight:800; color:#7dd3fc;">🎛️ Cihaz Modu</span>
+          <span id="yksDeviceModeBadge" style="font-size:.62rem; font-weight:750; color:#bae6fd;">📟 Tablet</span>
+        </div>
+        <div class="yks-mode-seg">
+          <button type="button" id="yksModePhoneBtn" class="yks-mode-btn">📱 Telefon Modu</button>
+          <button type="button" id="yksModeTabletBtn" class="yks-mode-btn">📟 Tablet Modu</button>
+        </div>
+        <div id="yksDeviceModeDesc" style="font-size:.61rem; color:var(--muted); line-height:1.3;">Tam geniş çalışma paneli · StandBy isteğe bağlı manuel açılır</div>
+      </div>
+
+      <label style="display:flex; align-items:center; gap:7px; font-size:.69rem; color:var(--text); cursor:pointer;">
+        <input type="checkbox" id="yksShowMusicTabChk" checked style="width:15px; height:15px; accent-color:#1ed760;">
+        <span>🎵 Müzik Sekmesini Göster (Üst Buton & Mini Bar)</span>
       </label>
 
       <div style="display:flex; flex-direction:column; gap:5px; padding:8px 9px; border-radius:10px; background:rgba(168,85,247,.09); border:1px solid rgba(168,85,247,.32);">
@@ -2237,6 +2354,26 @@
     } else {
       settingsPanel.appendChild(section);
     }
+
+    document.getElementById("yksModePhoneBtn").addEventListener("click", () => {
+      if (typeof window.AndroidApp.setDeviceMode === "function") {
+        window.AndroidApp.setDeviceMode("phone");
+      }
+      applyDeviceModeUi("phone", true);
+      refreshOtaPanelUI("📱 Telefon Modu açıldı (Yatay StandBy otomatik)", false);
+    });
+    document.getElementById("yksModeTabletBtn").addEventListener("click", () => {
+      if (typeof window.AndroidApp.setDeviceMode === "function") {
+        window.AndroidApp.setDeviceMode("tablet");
+      }
+      applyDeviceModeUi("tablet", false);
+      refreshOtaPanelUI("📟 Tablet Modu açıldı (Tam çalışma paneli)", false);
+    });
+    document.getElementById("yksShowMusicTabChk").addEventListener("change", (ev) => {
+      const show = Boolean(ev.target.checked);
+      applyMusicTabVisibility(show, true);
+      refreshOtaPanelUI(show ? "🎵 Müzik sekmesi açıldı" : "🔇 Müzik sekmesi gizlendi", false);
+    });
 
     document.getElementById("yksCloudSyncChk").addEventListener("change", (ev) => {
       if (typeof window.AndroidApp.setCloudSyncEnabled === "function") {
@@ -2417,6 +2554,7 @@
   function bootNativeUi() {
     mountOtaSettingsCard();
     mountMediaControllerUI();
+    applyMusicTabVisibility(loadShowMusicTabPref(), false);
     mountFloatingStopwatchButton();
     syncStopwatchToNative();
   }
