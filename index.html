@@ -3980,6 +3980,27 @@
     </div>
   </div>
 
+  <!-- Modal: Kalan Oturum Görevini Nereye Aktaralım? -->
+  <div class="report-modal" id="splitDestinationModal" onclick="if(event.target === this) closeSplitDestinationModal()">
+    <div class="dist-card" style="width:min(460px, 100%); gap:12px;">
+      <div class="report-header" style="gap:8px;">
+        <div>
+          <h3>🔀 Kalan Görev Nereye Aktarılsın?</h3>
+          <div style="font-size:.72rem; color:var(--muted); margin-top:3px;" id="splitDestSubtitle">Kalan kısmı bugünün sonraki oturumuna veya diğer günlere aktarabilirsiniz.</div>
+        </div>
+        <button type="button" class="mini-action-btn" onclick="closeSplitDestinationModal()">✕</button>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:6px; padding:9px 10px; border-radius:11px; background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.1);">
+        <div style="font-size:.67rem; font-weight:750; color:var(--cyan);">📅 Diğer Günlere Dağıtılacaksa Hedef Günler:</div>
+        <div class="missed-target-days-grid" id="splitDestDaysGrid"></div>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:7px;">
+        <button type="button" id="splitDestOtherDaysBtn" class="pill-btn primary" style="min-height:40px; width:100%; font-size:.82rem;" onclick="confirmSplitToOtherDays()">📅 Seçili Diğer Günlere Dağıt</button>
+        <button type="button" id="splitDestNextSessionBtn" class="mini-action-btn cyan-btn" style="width:100%; padding:9px 12px; font-size:.76rem;" onclick="confirmSplitToNextSession()">⏭️ Bugün Sonraki Oturuma At</button>
+      </div>
+    </div>
+  </div>
+
   <div class="report-modal" id="reportModal" onclick="if(event.target === this) closeReportModal()">
     <div class="report-card">
       <div class="report-header" style="flex-wrap:wrap; gap:8px;">
@@ -5375,30 +5396,55 @@
       };
     }
 
-    function distributeRemovedPlusPartsToRemainingDays(lessonIdx, sourceDayIdx, removedParts) {
+    function distributeRemovedPlusPartsToRemainingDays(lessonIdx, sourceDayIdx, removedParts, customTargetDays, skipBackup = false) {
       if (!Array.isArray(removedParts) || removedParts.length === 0) return [];
-      const remDays = typeof getRemainingDayIndices === "function"
-        ? getRemainingDayIndices(sourceDayIdx, false).filter(d => d !== sourceDayIdx)
-        : [];
+      let remDays = Array.isArray(customTargetDays) && customTargetDays.length > 0
+        ? [...new Set(customTargetDays)].filter(d => d !== sourceDayIdx)
+        : (typeof getRemainingDayIndices === "function"
+          ? getRemainingDayIndices(sourceDayIdx, false).filter(d => d !== sourceDayIdx)
+          : []);
       if (remDays.length === 0) return [];
+      remDays = typeof sortDayIndicesChrono === "function" ? sortDayIndicesChrono(remDays) : remDays;
 
-      if (typeof savePreDistributionBackup === "function") {
-        savePreDistributionBackup("Çıkarılan + Görev Dağıtımı");
+      if (!skipBackup && typeof savePreDistributionBackup === "function") {
+        savePreDistributionBackup("Kalan Görev Dağıtımı");
       }
 
       const dayLoad = {};
       const assignedDays = [];
       removedParts.forEach(partTxt => {
         const p = parseTaskAmount(partTxt);
+        if (p && remDays.length > 1 && Number.isInteger(p.num) && p.num > 1) {
+          const n = remDays.length;
+          const base = Math.floor(p.num / n);
+          const extra = p.num % n;
+          const adds = new Array(n).fill(base);
+          if (extra > 0) {
+            const ranked = remDays
+              .map((td, idx) => ({ idx, td, load: dayLoad[td] || 0 }))
+              .sort((a, b) => (a.load !== b.load ? a.load - b.load : a.idx - b.idx));
+            for (let r = 0; r < extra; r++) adds[ranked[r].idx] += 1;
+          }
+          remDays.forEach((tDay, idx) => {
+            if (adds[idx] <= 0) return;
+            dayLoad[tDay] = (dayLoad[tDay] || 0) + adds[idx];
+            addMissedAmountToCell(lessonIdx, tDay, adds[idx], p, null);
+            if (!assignedDays.includes(tDay)) assignedDays.push(tDay);
+          });
+          return;
+        }
         const ranked = remDays
           .map((td, idx) => {
-            const raw = (getCellValue(lessonIdx, td) || "").trim();
+            const cKey = `${td}_${lessonIdx}`;
+            const dInfo = distributedMissedMap[cKey];
+            const isDistOnly = Boolean(dInfo && (!dInfo.partState || dInfo.partState === "full") && !isCellDone(lessonIdx, td));
+            const raw = isDistOnly ? "" : (getCellValue(lessonIdx, td) || "").trim();
             const hasEx = (raw && raw !== "-" && raw.toUpperCase() !== "DENEME" && raw.toUpperCase() !== "SINAVI") ? 1 : 0;
             return { idx, td, hasEx, load: dayLoad[td] || 0 };
           })
           .sort((a, b) => (a.load !== b.load ? a.load - b.load : (a.hasEx !== b.hasEx ? a.hasEx - b.hasEx : a.idx - b.idx)));
         const tDay = ranked[0].td;
-        dayLoad[tDay] = (dayLoad[tDay] || 0) + 1;
+        dayLoad[tDay] = (dayLoad[tDay] || 0) + (p ? p.num : 1);
         if (p) {
           addMissedAmountToCell(lessonIdx, tDay, p.num, p, null);
         } else {
@@ -5413,30 +5459,177 @@
       return typeof sortDayIndicesChrono === "function" ? sortDayIndicesChrono(assignedDays) : assignedDays;
     }
 
+    let pendingSplitChoice = null;
+
+    function renderSplitDestDaysGrid() {
+      const grid = document.getElementById("splitDestDaysGrid");
+      const btn = document.getElementById("splitDestOtherDaysBtn");
+      if (!grid || !pendingSplitChoice) return;
+      const shortDays = typeof getActiveWeekShortDays === "function" ? getActiveWeekShortDays() : ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
+      const srcDay = pendingSplitChoice.dayIdx;
+      grid.innerHTML = "";
+      shortDays.forEach((lbl, dIdx) => {
+        const isSrc = dIdx === srcDay;
+        const isSel = pendingSplitChoice.selectedTargetDays.includes(dIdx);
+        const chrono = typeof getColumnChronoStatus === "function" ? getColumnChronoStatus(dIdx, srcDay) : (dIdx < srcDay ? "past" : (dIdx === srcDay ? "today" : "future"));
+        const dBtn = document.createElement("button");
+        dBtn.type = "button";
+        dBtn.className = "missed-target-day-btn" + (isSel ? " active" : "") + (isSrc ? " is-today" : "");
+        dBtn.disabled = isSrc;
+        if (isSrc) dBtn.style.opacity = "0.38";
+        const nSpan = document.createElement("span");
+        nSpan.textContent = lbl;
+        const sSpan = document.createElement("span");
+        sSpan.className = "day-sub-tag";
+        sSpan.textContent = isSrc ? "Şu an" : (chrono === "past" ? "Böl/Hft" : "Kalan");
+        dBtn.append(nSpan, sSpan);
+        dBtn.addEventListener("click", () => {
+          if (isSrc) return;
+          if (pendingSplitChoice.selectedTargetDays.includes(dIdx)) {
+            if (pendingSplitChoice.selectedTargetDays.length <= 1) return;
+            pendingSplitChoice.selectedTargetDays = pendingSplitChoice.selectedTargetDays.filter(x => x !== dIdx);
+          } else {
+            pendingSplitChoice.selectedTargetDays = typeof sortDayIndicesChrono === "function"
+              ? sortDayIndicesChrono([...pendingSplitChoice.selectedTargetDays, dIdx])
+              : [...pendingSplitChoice.selectedTargetDays, dIdx].sort((a, b) => a - b);
+          }
+          renderSplitDestDaysGrid();
+        });
+        grid.appendChild(dBtn);
+      });
+      if (btn) {
+        const names = pendingSplitChoice.selectedTargetDays.map(d => shortDays[d]).join(", ");
+        btn.textContent = names ? `📅 Diğer Günlere Dağıt (${names})` : "📅 Seçili Diğer Günlere Dağıt";
+      }
+    }
+
+    function openSplitDestinationModal(ctx) {
+      const modal = document.getElementById("splitDestinationModal");
+      const subEl = document.getElementById("splitDestSubtitle");
+      const nextSessBtn = document.getElementById("splitDestNextSessionBtn");
+      if (!modal) return false;
+      const shortDays = typeof getActiveWeekShortDays === "function" ? getActiveWeekShortDays() : ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
+      let defTargets = typeof getRemainingDayIndices === "function"
+        ? getRemainingDayIndices(ctx.dayIdx, false).filter(d => d !== ctx.dayIdx)
+        : [];
+      if (defTargets.length === 0) {
+        const monIdx = shortDays.indexOf("Pzt");
+        const fallback = (monIdx !== -1 && monIdx !== ctx.dayIdx) ? monIdx : ((ctx.dayIdx + 1) % 7);
+        defTargets = [fallback];
+      }
+      pendingSplitChoice = { ...ctx, selectedTargetDays: defTargets };
+      if (subEl) {
+        subEl.innerHTML = `<b>${getLessonName(ctx.lessonIdx)}</b> · Bugün: <b>${ctx.keptStr}</b> · Kalan: <b style="color:#ffd1a6;">${ctx.remainingStr}</b>`;
+      }
+      if (nextSessBtn) {
+        nextSessBtn.style.display = ctx.allowNextSession === false ? "none" : "";
+      }
+      renderSplitDestDaysGrid();
+      modal.classList.add("open");
+      return true;
+    }
+
+    function closeSplitDestinationModal() {
+      const modal = document.getElementById("splitDestinationModal");
+      if (modal) modal.classList.remove("open");
+      pendingSplitChoice = null;
+    }
+
+    function confirmSplitToNextSession() {
+      const ctx = pendingSplitChoice;
+      closeSplitDestinationModal();
+      if (!ctx) return;
+      const key = `${ctx.dayIdx}_${ctx.lessonIdx}`;
+      if (ctx.isEditingRem && splitTasksMap[key]) {
+        splitTasksMap[key].remVal = ctx.keptStr;
+        if (distributedMissedMap[key] && distributedMissedMap[key].partState === "first_only" && splitTasksMap[key].firstVal) {
+          safeStorage.setItem(`${STORAGE_PREFIX}val_${ctx.lessonIdx}_${ctx.dayIdx}`, `${splitTasksMap[key].firstVal} + ${ctx.keptStr}`);
+        }
+        saveSplitTasksMap();
+        initEditableTable();
+        buildDailySessions();
+        updateScheduleEngine(true);
+        if (typeof saveCurrentWeekToStore === "function") saveCurrentWeekToStore();
+        showSaveNote(`Oturum güncellendi: ${ctx.keptStr} ✓`);
+        return;
+      }
+      const prev = splitTasksMap[key] || {};
+      delete sessionOverrideValMap[key];
+      saveSessionOverrideValMap();
+      splitTasksMap[key] = {
+        firstVal: ctx.keptStr,
+        remVal: ctx.remainingStr,
+        firstDone: prev.firstDone || isCellDone(ctx.lessonIdx, ctx.dayIdx),
+        remDone: prev.remDone || false
+      };
+      if (splitTasksMap[key].firstDone && !splitTasksMap[key].remDone) {
+        safeStorage.setItem(`${STORAGE_PREFIX}done_${ctx.lessonIdx}_${ctx.dayIdx}`, "0");
+        initEditableTable();
+      }
+      saveSplitTasksMap();
+      buildDailySessions();
+      updateScheduleEngine(true);
+      if (typeof saveCurrentWeekToStore === "function") saveCurrentWeekToStore();
+      showSaveNote(`${ctx.keptStr} bu oturuma, kalan ${ctx.remainingStr} sonraki oturuma atıldı ✓`);
+    }
+
+    function confirmSplitToOtherDays() {
+      const ctx = pendingSplitChoice;
+      closeSplitDestinationModal();
+      if (!ctx) return;
+      const key = `${ctx.dayIdx}_${ctx.lessonIdx}`;
+      const shortDays = typeof getActiveWeekShortDays === "function" ? getActiveWeekShortDays() : ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
+
+      if (typeof savePreDistributionBackup === "function") {
+        savePreDistributionBackup("Kalan Görev Dağıtımı");
+      }
+
+      if (ctx.isEditingRem && splitTasksMap[key]) {
+        splitTasksMap[key].remVal = ctx.keptStr;
+        if (distributedMissedMap[key] && distributedMissedMap[key].partState === "first_only" && splitTasksMap[key].firstVal) {
+          safeStorage.setItem(`${STORAGE_PREFIX}val_${ctx.lessonIdx}_${ctx.dayIdx}`, `${splitTasksMap[key].firstVal} + ${ctx.keptStr}`);
+        }
+        saveSplitTasksMap();
+      } else if (!ctx.fromTable) {
+        delete splitTasksMap[key];
+        delete sessionOverrideValMap[key];
+        safeStorage.setItem(`${STORAGE_PREFIX}val_${ctx.lessonIdx}_${ctx.dayIdx}`, ctx.keptStr);
+        saveSplitTasksMap();
+        saveSessionOverrideValMap();
+      }
+
+      const used = distributeRemovedPlusPartsToRemainingDays(
+        ctx.lessonIdx,
+        ctx.dayIdx,
+        ctx.remainingParts && ctx.remainingParts.length > 0 ? ctx.remainingParts : splitPlusParts(ctx.remainingStr),
+        ctx.selectedTargetDays,
+        true
+      );
+
+      initEditableTable();
+      buildDailySessions();
+      updateScheduleEngine(true);
+      if (typeof saveCurrentWeekToStore === "function") saveCurrentWeekToStore();
+      const usedNames = used.map(d => shortDays[d]).join(", ");
+      showSaveNote(`📅 Kalan ${ctx.remainingStr} → (${usedNames}) günlerine dağıtıldı ✓`);
+    }
+
     function handleWeeklyCellChangeSmartSync(lessonIndex, dayIndex, prevRaw, nextRaw, isCompletedFlag) {
       if (!prevRaw || !nextRaw || prevRaw === nextRaw) return;
       const shortDays = typeof getActiveWeekShortDays === "function" ? getActiveWeekShortDays() : ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
 
-      // 1) "ayt + bikaf + tyt" içinden bir veya birkaç parça silindiyse (örn. sadece "ayt" bırakıldıysa), çıkarılanları kalan günlere dağıtmayı teklif et
+      // 1) "ayt + bikaf + tyt" içinden bir veya birkaç parça silindiyse (örn. sadece "ayt" bırakıldıysa), çıkarılanları diğer günlere dağıtma penceresini aç
       const plusDiff = diffPlusTaskParts(prevRaw, nextRaw);
       if (plusDiff && plusDiff.remainingParts.length > 0) {
-        const remDays = typeof getRemainingDayIndices === "function"
-          ? getRemainingDayIndices(dayIndex, false).filter(d => d !== dayIndex)
-          : [];
-        if (remDays.length > 0) {
-          const remDayNames = remDays.map(d => shortDays[d]).join(", ");
-          if (confirm(`🔄 ${getLessonName(lessonIndex)}: "${plusDiff.remainingStr}" bu günden çıkarıldı.\n\nÇıkarılan "${plusDiff.remainingStr}" görevini kalan günlere (${remDayNames}) dağıtalım mı?`)) {
-            const targetUsed = distributeRemovedPlusPartsToRemainingDays(lessonIndex, dayIndex, plusDiff.remainingParts);
-            if (targetUsed.length > 0) {
-              initEditableTable();
-              buildDailySessions();
-              updateScheduleEngine(true);
-              if (typeof saveCurrentWeekToStore === "function") saveCurrentWeekToStore();
-              const usedNames = targetUsed.map(d => shortDays[d]).join(", ");
-              showSaveNote(`🔄 ${plusDiff.remainingStr} → (${usedNames}) günlerine dağıtıldı ✓`);
-            }
-          }
-        }
+        openSplitDestinationModal({
+          dayIdx: dayIndex,
+          lessonIdx: lessonIndex,
+          keptStr: plusDiff.keptStr,
+          remainingStr: plusDiff.remainingStr,
+          remainingParts: plusDiff.remainingParts,
+          fromTable: true,
+          allowNextSession: false
+        });
         return;
       }
 
@@ -5466,7 +5659,7 @@
       }
     }
 
-    // Kullanıcının günlük oturumda girdiği yeni miktarı işler (eksikse böler, fazlaysa kalan günlerden otomatik düşer)
+    // Kullanıcının günlük oturumda girdiği yeni miktarı işler (eksikse sonraki oturum/diğer gün seçtirir, fazlaysa kalan günlerden düşer)
     function applySessionQtyEdit(dayIdx, lessonIdx, partType, userInputStr) {
       const key = `${dayIdx}_${lessonIdx}`;
       const baseRaw = (getCellValue(lessonIdx, dayIdx) || "").trim();
@@ -5474,9 +5667,23 @@
 
       if (!inputTrim) return;
 
-      // Eğer kullanıcı ikinci (kalan) parçayı düzenliyorsa doğrudan remVal'ı güncelle (fazlaysa kalan günlerden düş)
+      // Eğer kullanıcı ikinci (kalan) parçayı düzenliyorsa azaltmada dağıtım sor, artırmada fazlalığı düş
       if (partType === "rem" && splitTasksMap[key]) {
-        const parsedBase = parseTaskAmount(splitTasksMap[key].remVal) || parseTaskAmount(baseRaw);
+        const curRemStr = (splitTasksMap[key].remVal || "").trim();
+        const remPlusDiff = diffPlusTaskParts(curRemStr, inputTrim);
+        if (remPlusDiff && remPlusDiff.remainingParts.length > 0) {
+          openSplitDestinationModal({
+            dayIdx,
+            lessonIdx,
+            keptStr: remPlusDiff.keptStr,
+            remainingStr: remPlusDiff.remainingStr,
+            remainingParts: remPlusDiff.remainingParts,
+            isEditingRem: true,
+            allowNextSession: false
+          });
+          return;
+        }
+        const parsedBase = parseTaskAmount(curRemStr) || parseTaskAmount(baseRaw);
         let finalRem = inputTrim;
         let enteredRemNum = null;
         if (/^\d+(?:[.,]\d+)?$/.test(inputTrim) && parsedBase) {
@@ -5484,7 +5691,23 @@
           finalRem = formatTaskAmount(parsedBase, enteredRemNum);
         } else {
           const parsedNewRem = parseTaskAmount(inputTrim);
-          if (parsedNewRem) enteredRemNum = parsedNewRem.num;
+          if (parsedNewRem && parsedBase && parsedNewRem.unit.trim().toLowerCase() === parsedBase.unit.trim().toLowerCase()) {
+            enteredRemNum = parsedNewRem.num;
+          }
+        }
+        if (parsedBase && enteredRemNum !== null && enteredRemNum > 0 && enteredRemNum < parsedBase.num - 1e-6) {
+          const diffRem = Math.round((parsedBase.num - enteredRemNum) * 10) / 10;
+          const remTxt = formatTaskAmount(parsedBase, diffRem);
+          openSplitDestinationModal({
+            dayIdx,
+            lessonIdx,
+            keptStr: finalRem,
+            remainingStr: remTxt,
+            remainingParts: [remTxt],
+            isEditingRem: true,
+            allowNextSession: false
+          });
+          return;
         }
         const extraRem = (parsedBase && enteredRemNum !== null && enteredRemNum > parsedBase.num + 1e-6)
           ? Math.round((enteredRemNum - parsedBase.num) * 10) / 10
@@ -5547,23 +5770,16 @@
       }
 
       if (remValStr) {
-        const prev = splitTasksMap[key] || {};
-        delete sessionOverrideValMap[key];
-        saveSessionOverrideValMap();
-        splitTasksMap[key] = {
-          firstVal: firstValStr,
-          remVal: remValStr,
-          firstDone: prev.firstDone || isCellDone(lessonIdx, dayIdx),
-          remDone: prev.remDone || false
-        };
-        if (splitTasksMap[key].firstDone && !splitTasksMap[key].remDone) {
-          safeStorage.setItem(`${STORAGE_PREFIX}done_${lessonIdx}_${dayIdx}`, "0");
-          initEditableTable();
-        }
-        saveSplitTasksMap();
-        buildDailySessions();
-        updateScheduleEngine(true);
-        showSaveNote(`${firstValStr} bu oturuma, kalan ${remValStr} sonraki oturuma atıldı ✓`);
+        openSplitDestinationModal({
+          dayIdx,
+          lessonIdx,
+          keptStr: firstValStr,
+          remainingStr: remValStr,
+          remainingParts: plusDiff ? plusDiff.remainingParts : [remValStr],
+          fromTable: false,
+          isEditingRem: false,
+          allowNextSession: true
+        });
       } else if (extraSolvedNum > 0 && parsedOrig) {
         // Hedeflenenden fazla çözüldü: bugünü güncelle ve fazlalığı kalan günlerden / eksiklerden otomatik düş!
         if (typeof savePreDistributionBackup === "function") {
