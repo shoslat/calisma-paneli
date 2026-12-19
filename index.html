@@ -8178,35 +8178,40 @@
       const additions = []; // { lessonIdx, lessonName, targetDay, addNum, sampleParsed, fallbackRawStr }
       const distributedItems = [];
       const transfersBySourceId = {};
+      const globalDayLoad = {};
+      const pickLeastLoadedSlots = (tDays, count) => {
+        const ranked = tDays
+          .map((td, idx) => ({ idx, td, load: globalDayLoad[td] || 0 }))
+          .sort((a, b) => (a.load !== b.load ? a.load - b.load : a.idx - b.idx));
+        return ranked.slice(0, Math.min(count, ranked.length)).map(r => r.idx);
+      };
 
       Object.values(groupedBuckets).forEach(group => {
         const l = group.lessonIdx;
         const targetDays = group.targetDays;
         const nDays = targetDays.length;
-        const unitCursor = {};
         const aggNumeric = {};
-        let nonNumCursor = 0;
 
         group.items.forEach(it => {
           const itemTransfers = [];
           const p = parseTaskAmount(it.missedVal);
           if (p) {
             const uKey = p.unit.trim().toLowerCase();
-            const curOffset = unitCursor[uKey] || 0;
             const numClean = Math.round(p.num * 10) / 10;
 
             if (Number.isInteger(numClean) && numClean >= 1) {
               const base = Math.floor(numClean / nDays);
               const rem = numClean % nDays;
               const dayAdds = new Array(nDays).fill(base);
-              for (let r = 0; r < rem; r++) {
-                dayAdds[(curOffset + r) % nDays] += 1;
+              if (rem > 0) {
+                const picked = pickLeastLoadedSlots(targetDays, rem);
+                picked.forEach(idx => { dayAdds[idx] += 1; });
               }
-              unitCursor[uKey] = (curOffset + rem) % nDays;
 
               dayAdds.forEach((addAmt, idx) => {
                 if (addAmt <= 0) return;
                 const tDay = targetDays[idx];
+                globalDayLoad[tDay] = (globalDayLoad[tDay] || 0) + addAmt;
                 itemTransfers.push({ targetDay: tDay, addNum: addAmt, prefix: p.prefix, unit: p.unit, rawText: null });
                 const aggKey = `${tDay}__${uKey}`;
                 if (!aggNumeric[aggKey]) {
@@ -8219,15 +8224,16 @@
               const baseT = Math.floor(tenths / nDays);
               const remT = tenths % nDays;
               const dayTenths = new Array(nDays).fill(baseT);
-              for (let r = 0; r < remT; r++) {
-                dayTenths[(curOffset + r) % nDays] += 1;
+              if (remT > 0) {
+                const picked = pickLeastLoadedSlots(targetDays, remT);
+                picked.forEach(idx => { dayTenths[idx] += 1; });
               }
-              unitCursor[uKey] = (curOffset + remT) % nDays;
 
               dayTenths.forEach((tVal, idx) => {
                 if (tVal <= 0) return;
                 const addAmt = Number((tVal / 10).toFixed(1));
                 const tDay = targetDays[idx];
+                globalDayLoad[tDay] = (globalDayLoad[tDay] || 0) + addAmt;
                 itemTransfers.push({ targetDay: tDay, addNum: addAmt, prefix: p.prefix, unit: p.unit, rawText: null });
                 const aggKey = `${tDay}__${uKey}`;
                 if (!aggNumeric[aggKey]) {
@@ -8237,8 +8243,9 @@
               });
             }
           } else {
-            const tDay = targetDays[nonNumCursor % nDays];
-            nonNumCursor++;
+            const pickedIdx = pickLeastLoadedSlots(targetDays, 1)[0] || 0;
+            const tDay = targetDays[pickedIdx];
+            globalDayLoad[tDay] = (globalDayLoad[tDay] || 0) + 1;
             itemTransfers.push({ targetDay: tDay, addNum: 0, prefix: "", unit: "", rawText: it.missedVal });
             additions.push({ lessonIdx: l, lessonName: group.lessonName, targetDay: tDay, addNum: 0, sampleParsed: null, fallbackRawStr: it.missedVal });
           }
@@ -8882,14 +8889,16 @@
       const allMissed = getMissedTasksFromPastDays(activeDay);
       if (allMissed.length === 0) return;
       const defaultTargets = getDefaultTargetDaysForActiveDay(activeDay);
-      // Eğer yalnızca 1 gün kaldıysa (örn. Pazar günü), tek güne yığmamak için önce önizleme penceresini aç!
-      if (defaultTargets.length <= 1 && allMissed.length > 2) {
+      const shortDays = typeof getActiveWeekShortDays === "function" ? getActiveWeekShortDays() : ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
+      // Eğer yalnızca 1 kalan gün varsa tek güne yığmamak için önce önizleme penceresini aç!
+      if (defaultTargets.length <= 1) {
         openMissedTasksModal();
-        showSaveNote("👀 Tek gün kaldığı için önce dağıtım önizlemesi açıldı");
+        showSaveNote(`👀 Yalnızca 1 kalan gün (${shortDays[defaultTargets[0]] || "son gün"}) var; önce önizleme açıldı`);
         return;
       }
       if (distributeSelectedMissedItems(allMissed, "remaining_all")) {
-        showSaveNote(`🔄 ${allMissed.length} eksik görev kalan günlere dağıtıldı • Eski hücreler vurgulandı ✓`);
+        const dayNamesList = defaultTargets.map(d => shortDays[d]).join(", ");
+        showSaveNote(`🔄 ${allMissed.length} eksik görev (${dayNamesList}) günlerine eşit dağıtıldı ✓`);
       }
     }
 
@@ -9871,12 +9880,21 @@
 
     function addUnfinishedCarryOverToNewWeek(unfinishedItems) {
       if (!Array.isArray(unfinishedItems) || unfinishedItems.length === 0) return;
-      const targetDays = [0, 1, 2, 3, 4]; // Pazartesi - Cuma dengeli aktarım
+      const weekdayCols = sortDayIndicesChrono([0, 1, 2, 3, 4, 5, 6].filter(d => !isColumnWeekend(d)));
+      const targetDays = weekdayCols.length > 0 ? weekdayCols : [0, 1, 2, 3, 4];
       const byLesson = {};
       unfinishedItems.forEach(it => {
         if (!byLesson[it.lessonIdx]) byLesson[it.lessonIdx] = [];
         byLesson[it.lessonIdx].push(it);
       });
+
+      const carryDayLoad = {};
+      const pickBalancedCarrySlots = (count) => {
+        const ranked = targetDays
+          .map((td, idx) => ({ idx, td, load: carryDayLoad[td] || 0 }))
+          .sort((a, b) => (a.load !== b.load ? a.load - b.load : a.idx - b.idx));
+        return ranked.slice(0, Math.min(count, ranked.length)).map(r => r.idx);
+      };
 
       Object.keys(byLesson).forEach(lStr => {
         const l = Number(lStr);
@@ -9900,23 +9918,41 @@
           if (Number.isInteger(b.totalNum) && b.totalNum >= 1) {
             const base = Math.floor(b.totalNum / nDays);
             const rem = b.totalNum % nDays;
+            const dayAdds = new Array(nDays).fill(base);
+            if (rem > 0) {
+              pickBalancedCarrySlots(rem).forEach(idx => { dayAdds[idx] += 1; });
+            }
             targetDays.forEach((td, i) => {
-              const amt = base + (i < rem ? 1 : 0);
-              if (amt > 0) addMissedAmountToCell(l, td, amt, b.sampleParsed, null);
+              const amt = dayAdds[i];
+              if (amt > 0) {
+                carryDayLoad[td] = (carryDayLoad[td] || 0) + amt;
+                addMissedAmountToCell(l, td, amt, b.sampleParsed, null);
+              }
             });
           } else {
             const tenths = Math.max(1, Math.round(b.totalNum * 10));
             const baseT = Math.floor(tenths / nDays);
             const remT = tenths % nDays;
+            const dayTenths = new Array(nDays).fill(baseT);
+            if (remT > 0) {
+              pickBalancedCarrySlots(remT).forEach(idx => { dayTenths[idx] += 1; });
+            }
             targetDays.forEach((td, i) => {
-              const tv = baseT + (i < remT ? 1 : 0);
-              if (tv > 0) addMissedAmountToCell(l, td, Number((tv / 10).toFixed(1)), b.sampleParsed, null);
+              const tv = dayTenths[i];
+              if (tv > 0) {
+                const amt = Number((tv / 10).toFixed(1));
+                carryDayLoad[td] = (carryDayLoad[td] || 0) + amt;
+                addMissedAmountToCell(l, td, amt, b.sampleParsed, null);
+              }
             });
           }
         });
 
-        nonNums.forEach((rawTxt, i) => {
-          addMissedAmountToCell(l, targetDays[i % targetDays.length], 0, null, rawTxt);
+        nonNums.forEach(rawTxt => {
+          const pickedIdx = pickBalancedCarrySlots(1)[0] || 0;
+          const td = targetDays[pickedIdx];
+          carryDayLoad[td] = (carryDayLoad[td] || 0) + 1;
+          addMissedAmountToCell(l, td, 0, null, rawTxt);
         });
       });
     }
