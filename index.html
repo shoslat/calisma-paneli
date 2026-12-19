@@ -5305,6 +5305,167 @@
       return applied;
     }
 
+    function splitPlusParts(str) {
+      return String(str || "")
+        .split(/\s*\+\s*/)
+        .map(s => s.trim())
+        .filter(s => s && s !== "-");
+    }
+
+    // "ayt + bikaf + tyt" içinden "ayt" bırakıldığında kalan ["bikaf", "tyt"] parçalarını çıkarır
+    function diffPlusTaskParts(origStr, newStr) {
+      const origParts = splitPlusParts(origStr);
+      const newParts = splitPlusParts(newStr);
+      if (origParts.length < 2 || newParts.length === 0) return null;
+
+      const pool = origParts.map(txt => ({
+        txt,
+        norm: txt.toLocaleLowerCase("tr-TR"),
+        parsed: parseTaskAmount(txt),
+        used: false,
+        leftoverTxt: null
+      }));
+
+      let matchedCount = 0;
+      for (const np of newParts) {
+        const npNorm = np.toLocaleLowerCase("tr-TR");
+        const exact = pool.find(item => !item.used && item.norm === npNorm);
+        if (exact) {
+          exact.used = true;
+          matchedCount++;
+          continue;
+        }
+        const npParsed = parseTaskAmount(np);
+        if (npParsed) {
+          const npUnit = npParsed.unit.trim().toLocaleLowerCase("tr-TR");
+          const npPref = npParsed.prefix.trim().toLocaleLowerCase("tr-TR");
+          const numMatch = pool.find(item =>
+            !item.used &&
+            item.parsed &&
+            item.parsed.unit.trim().toLocaleLowerCase("tr-TR") === npUnit &&
+            item.parsed.prefix.trim().toLocaleLowerCase("tr-TR") === npPref &&
+            npParsed.num > 0 &&
+            npParsed.num <= item.parsed.num + 1e-6
+          );
+          if (numMatch) {
+            numMatch.used = true;
+            matchedCount++;
+            const diff = Math.round((numMatch.parsed.num - npParsed.num) * 10) / 10;
+            if (diff > 1e-6) {
+              numMatch.leftoverTxt = formatTaskAmount(numMatch.parsed, diff);
+            }
+            continue;
+          }
+        }
+        // Eşleşmeyen tamamen yeni bir metin yazıldıysa alt-küme silme sayma
+        return null;
+      }
+
+      if (matchedCount === 0) return null;
+      const remaining = [];
+      pool.forEach(item => {
+        if (!item.used) remaining.push(item.txt);
+        else if (item.leftoverTxt) remaining.push(item.leftoverTxt);
+      });
+      if (remaining.length === 0) return null;
+      return {
+        keptStr: newParts.join(" + "),
+        remainingParts: remaining,
+        remainingStr: remaining.join(" + ")
+      };
+    }
+
+    function distributeRemovedPlusPartsToRemainingDays(lessonIdx, sourceDayIdx, removedParts) {
+      if (!Array.isArray(removedParts) || removedParts.length === 0) return [];
+      const remDays = typeof getRemainingDayIndices === "function"
+        ? getRemainingDayIndices(sourceDayIdx, false).filter(d => d !== sourceDayIdx)
+        : [];
+      if (remDays.length === 0) return [];
+
+      if (typeof savePreDistributionBackup === "function") {
+        savePreDistributionBackup("Çıkarılan + Görev Dağıtımı");
+      }
+
+      const dayLoad = {};
+      const assignedDays = [];
+      removedParts.forEach(partTxt => {
+        const p = parseTaskAmount(partTxt);
+        const ranked = remDays
+          .map((td, idx) => {
+            const raw = (getCellValue(lessonIdx, td) || "").trim();
+            const hasEx = (raw && raw !== "-" && raw.toUpperCase() !== "DENEME" && raw.toUpperCase() !== "SINAVI") ? 1 : 0;
+            return { idx, td, hasEx, load: dayLoad[td] || 0 };
+          })
+          .sort((a, b) => (a.load !== b.load ? a.load - b.load : (a.hasEx !== b.hasEx ? a.hasEx - b.hasEx : a.idx - b.idx)));
+        const tDay = ranked[0].td;
+        dayLoad[tDay] = (dayLoad[tDay] || 0) + 1;
+        if (p) {
+          addMissedAmountToCell(lessonIdx, tDay, p.num, p, null);
+        } else {
+          addMissedAmountToCell(lessonIdx, tDay, 0, null, partTxt);
+        }
+        if (!assignedDays.includes(tDay)) assignedDays.push(tDay);
+      });
+
+      saveSplitTasksMap();
+      saveDistributedMissedMap();
+      saveSessionOverrideValMap();
+      return typeof sortDayIndicesChrono === "function" ? sortDayIndicesChrono(assignedDays) : assignedDays;
+    }
+
+    function handleWeeklyCellChangeSmartSync(lessonIndex, dayIndex, prevRaw, nextRaw, isCompletedFlag) {
+      if (!prevRaw || !nextRaw || prevRaw === nextRaw) return;
+      const shortDays = typeof getActiveWeekShortDays === "function" ? getActiveWeekShortDays() : ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
+
+      // 1) "ayt + bikaf + tyt" içinden bir veya birkaç parça silindiyse (örn. sadece "ayt" bırakıldıysa), çıkarılanları kalan günlere dağıtmayı teklif et
+      const plusDiff = diffPlusTaskParts(prevRaw, nextRaw);
+      if (plusDiff && plusDiff.remainingParts.length > 0) {
+        const remDays = typeof getRemainingDayIndices === "function"
+          ? getRemainingDayIndices(dayIndex, false).filter(d => d !== dayIndex)
+          : [];
+        if (remDays.length > 0) {
+          const remDayNames = remDays.map(d => shortDays[d]).join(", ");
+          if (confirm(`🔄 ${getLessonName(lessonIndex)}: "${plusDiff.remainingStr}" bu günden çıkarıldı.\n\nÇıkarılan "${plusDiff.remainingStr}" görevini kalan günlere (${remDayNames}) dağıtalım mı?`)) {
+            const targetUsed = distributeRemovedPlusPartsToRemainingDays(lessonIndex, dayIndex, plusDiff.remainingParts);
+            if (targetUsed.length > 0) {
+              initEditableTable();
+              buildDailySessions();
+              updateScheduleEngine(true);
+              if (typeof saveCurrentWeekToStore === "function") saveCurrentWeekToStore();
+              const usedNames = targetUsed.map(d => shortDays[d]).join(", ");
+              showSaveNote(`🔄 ${plusDiff.remainingStr} → (${usedNames}) günlerine dağıtıldı ✓`);
+            }
+          }
+        }
+        return;
+      }
+
+      // 2) Sayısal görev artırıldıysa (örn. 2 test -> 3 test) fazlalığı diğer günlerden düşmeyi teklif et
+      const pOrig = parseTaskAmount(prevRaw);
+      if (!pOrig) return;
+      const enteredNum = /^\d+(?:[.,]\d+)?$/.test(nextRaw)
+        ? parseFloat(nextRaw.replace(",", "."))
+        : ((parseTaskAmount(nextRaw) && parseTaskAmount(nextRaw).unit.trim().toLowerCase() === pOrig.unit.trim().toLowerCase()) ? parseTaskAmount(nextRaw).num : null);
+      if (enteredNum === null || enteredNum <= pOrig.num + 1e-6) return;
+      if (dayIndex !== getActiveDayIndex() && !isCompletedFlag) return;
+      const extra = Math.round((enteredNum - pOrig.num) * 10) / 10;
+      const cands = collectExtraDeductCandidates(lessonIndex, dayIndex, pOrig.unit.trim().toLowerCase());
+      if (cands.length === 0) return;
+      const extraTxt = formatTaskAmount(pOrig, extra);
+      const candNames = cands.map(c => shortDays[c.dayIdx]).join(", ");
+      if (confirm(`🔥 ${getLessonName(lessonIndex)}: ${prevRaw} → ${nextRaw} (+${extraTxt} fazla)\n\nFazla ${extraTxt} diğer günlerden (${candNames}) otomatik düşülsün mü?`)) {
+        const deducted = deductExtraSolvedFromOtherDays(lessonIndex, dayIndex, extra, pOrig);
+        if (deducted.length > 0) {
+          initEditableTable();
+          buildDailySessions();
+          updateScheduleEngine(true);
+          if (typeof saveCurrentWeekToStore === "function") saveCurrentWeekToStore();
+          const desc = deducted.map(x => `${shortDays[x.dayIdx]} (-${formatNumClean(x.subAmt)})`).join(", ");
+          showSaveNote(`🔥 +${extraTxt} fazla çözüldü · ${desc} düşüldü ✓`);
+        }
+      }
+    }
+
     // Kullanıcının günlük oturumda girdiği yeni miktarı işler (eksikse böler, fazlaysa kalan günlerden otomatik düşer)
     function applySessionQtyEdit(dayIdx, lessonIdx, partType, userInputStr) {
       const key = `${dayIdx}_${lessonIdx}`;
@@ -5358,9 +5519,10 @@
         return;
       }
 
-      const parsedOrig = parseTaskAmount(baseRaw);
-      let firstValStr = inputTrim;
-      let remValStr = null;
+      const plusDiff = diffPlusTaskParts(baseRaw, inputTrim);
+      const parsedOrig = plusDiff ? null : parseTaskAmount(baseRaw);
+      let firstValStr = plusDiff ? plusDiff.keptStr : inputTrim;
+      let remValStr = plusDiff ? plusDiff.remainingStr : null;
       let extraSolvedNum = 0;
 
       if (parsedOrig) {
@@ -5800,30 +5962,7 @@
               const prevRaw = (newInput.dataset.origVal || "").trim();
               const nextRaw = newInput.value.trim();
               newInput.dataset.origVal = nextRaw;
-              const pOrig = parseTaskAmount(prevRaw);
-              if (!pOrig || !nextRaw) return;
-              const enteredNum = /^\d+(?:[.,]\d+)?$/.test(nextRaw)
-                ? parseFloat(nextRaw.replace(",", "."))
-                : ((parseTaskAmount(nextRaw) && parseTaskAmount(nextRaw).unit.trim().toLowerCase() === pOrig.unit.trim().toLowerCase()) ? parseTaskAmount(nextRaw).num : null);
-              if (enteredNum === null || enteredNum <= pOrig.num + 1e-6) return;
-              if (dayIndex !== getActiveDayIndex() && !Boolean(splitInfo.remDone)) return;
-              const extra = Math.round((enteredNum - pOrig.num) * 10) / 10;
-              const cands = collectExtraDeductCandidates(lessonIndex, dayIndex, pOrig.unit.trim().toLowerCase());
-              if (cands.length === 0) return;
-              const shortDays = typeof getActiveWeekShortDays === "function" ? getActiveWeekShortDays() : ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
-              const extraTxt = formatTaskAmount(pOrig, extra);
-              const candNames = cands.map(c => shortDays[c.dayIdx]).join(", ");
-              if (confirm(`🔥 ${getLessonName(lessonIndex)}: ${prevRaw} → ${nextRaw} (+${extraTxt} fazla)\n\nFazla ${extraTxt} diğer günlerden (${candNames}) otomatik düşülsün mü?`)) {
-                const deducted = deductExtraSolvedFromOtherDays(lessonIndex, dayIndex, extra, pOrig);
-                if (deducted.length > 0) {
-                  initEditableTable();
-                  buildDailySessions();
-                  updateScheduleEngine(true);
-                  if (typeof saveCurrentWeekToStore === "function") saveCurrentWeekToStore();
-                  const desc = deducted.map(x => `${shortDays[x.dayIdx]} (-${formatNumClean(x.subAmt)})`).join(", ");
-                  showSaveNote(`🔥 +${extraTxt} fazla çözüldü · ${desc} düşüldü ✓`);
-                }
-              }
+              handleWeeklyCellChangeSmartSync(lessonIndex, dayIndex, prevRaw, nextRaw, Boolean(splitInfo.remDone));
             });
 
             newCheckBtn.addEventListener("click", (e) => {
@@ -5901,30 +6040,7 @@
             const prevRaw = (input.dataset.origVal || "").trim();
             const nextRaw = input.value.trim();
             input.dataset.origVal = nextRaw;
-            const pOrig = parseTaskAmount(prevRaw);
-            if (!pOrig || !nextRaw) return;
-            const enteredNum = /^\d+(?:[.,]\d+)?$/.test(nextRaw)
-              ? parseFloat(nextRaw.replace(",", "."))
-              : ((parseTaskAmount(nextRaw) && parseTaskAmount(nextRaw).unit.trim().toLowerCase() === pOrig.unit.trim().toLowerCase()) ? parseTaskAmount(nextRaw).num : null);
-            if (enteredNum === null || enteredNum <= pOrig.num + 1e-6) return;
-            if (dayIndex !== getActiveDayIndex() && !isCellDone(lessonIndex, dayIndex)) return;
-            const extra = Math.round((enteredNum - pOrig.num) * 10) / 10;
-            const cands = collectExtraDeductCandidates(lessonIndex, dayIndex, pOrig.unit.trim().toLowerCase());
-            if (cands.length === 0) return;
-            const shortDays = typeof getActiveWeekShortDays === "function" ? getActiveWeekShortDays() : ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
-            const extraTxt = formatTaskAmount(pOrig, extra);
-            const candNames = cands.map(c => shortDays[c.dayIdx]).join(", ");
-            if (confirm(`🔥 ${getLessonName(lessonIndex)}: ${prevRaw} → ${nextRaw} (+${extraTxt} fazla)\n\nFazla ${extraTxt} diğer günlerden (${candNames}) otomatik düşülsün mü?`)) {
-              const deducted = deductExtraSolvedFromOtherDays(lessonIndex, dayIndex, extra, pOrig);
-              if (deducted.length > 0) {
-                initEditableTable();
-                buildDailySessions();
-                updateScheduleEngine(true);
-                if (typeof saveCurrentWeekToStore === "function") saveCurrentWeekToStore();
-                const desc = deducted.map(x => `${shortDays[x.dayIdx]} (-${formatNumClean(x.subAmt)})`).join(", ");
-                showSaveNote(`🔥 +${extraTxt} fazla çözüldü · ${desc} düşüldü ✓`);
-              }
-            }
+            handleWeeklyCellChangeSmartSync(lessonIndex, dayIndex, prevRaw, nextRaw, isCellDone(lessonIndex, dayIndex));
           });
 
           checkBtn.addEventListener("click", (e) => {
@@ -8745,47 +8861,55 @@
 
         group.items.forEach(it => {
           const itemTransfers = [];
-          const p = parseTaskAmount(it.missedVal);
-          if (p) {
-            const uKey = p.unit.trim().toLowerCase();
-            const numClean = Math.round(p.num * 10) / 10;
-            const levelMap = getOrInitLevelMap(l, uKey, targetDays);
-            const stepUnit = (Number.isInteger(numClean) && numClean >= 1) ? 1 : 0.1;
-            const dayAdds = distributeUnitsWaterFill(numClean, targetDays, levelMap, globalDayLoad, stepUnit);
+          const subParts = splitPlusParts(it.missedVal);
+          const partsToDist = subParts.length > 0 ? subParts : [it.missedVal];
 
-            dayAdds.forEach((addAmt, idx) => {
-              if (addAmt <= 0) return;
-              const tDay = targetDays[idx];
-              itemTransfers.push({ targetDay: tDay, addNum: addAmt, prefix: p.prefix, unit: p.unit, rawText: null });
-              const aggKey = `${tDay}__${uKey}`;
-              const realExisting = getExistingLessonAmountOnDay(l, tDay, uKey);
-              if (!aggNumeric[aggKey]) {
-                aggNumeric[aggKey] = {
-                  lessonIdx: l,
-                  lessonName: group.lessonName,
-                  targetDay: tDay,
-                  addNum: 0,
-                  finalTotalNum: realExisting,
-                  sampleParsed: p,
-                  fallbackRawStr: null
-                };
-              }
-              aggNumeric[aggKey].addNum = Math.round((aggNumeric[aggKey].addNum + addAmt) * 10) / 10;
-              aggNumeric[aggKey].finalTotalNum = Math.round((realExisting + aggNumeric[aggKey].addNum) * 10) / 10;
-            });
-          } else {
-            const ranked = targetDays
-              .map((td, idx) => {
-                const raw = (getCellValue(l, td) || "").trim();
-                const hasExisting = (equalizeTotal && raw && raw !== "-" && raw.toUpperCase() !== "DENEME" && raw.toUpperCase() !== "SINAVI") ? 1 : 0;
-                return { idx, td, hasExisting, load: globalDayLoad[td] || 0 };
-              })
-              .sort((a, b) => (a.hasExisting !== b.hasExisting ? a.hasExisting - b.hasExisting : (a.load !== b.load ? a.load - b.load : a.idx - b.idx)));
-            const tDay = ranked[0].td;
-            globalDayLoad[tDay] = (globalDayLoad[tDay] || 0) + 1;
-            itemTransfers.push({ targetDay: tDay, addNum: 0, prefix: "", unit: "", rawText: it.missedVal });
-            additions.push({ lessonIdx: l, lessonName: group.lessonName, targetDay: tDay, addNum: 0, finalTotalNum: null, sampleParsed: null, fallbackRawStr: it.missedVal });
-          }
+          partsToDist.forEach(partStr => {
+            const p = parseTaskAmount(partStr);
+            if (p) {
+              const uKey = p.unit.trim().toLowerCase();
+              const numClean = Math.round(p.num * 10) / 10;
+              const levelMap = getOrInitLevelMap(l, uKey, targetDays);
+              const stepUnit = (Number.isInteger(numClean) && numClean >= 1) ? 1 : 0.1;
+              const dayAdds = distributeUnitsWaterFill(numClean, targetDays, levelMap, globalDayLoad, stepUnit);
+
+              dayAdds.forEach((addAmt, idx) => {
+                if (addAmt <= 0) return;
+                const tDay = targetDays[idx];
+                itemTransfers.push({ targetDay: tDay, addNum: addAmt, prefix: p.prefix, unit: p.unit, rawText: null });
+                const aggKey = `${tDay}__${uKey}`;
+                const realExisting = getExistingLessonAmountOnDay(l, tDay, uKey);
+                if (!aggNumeric[aggKey]) {
+                  aggNumeric[aggKey] = {
+                    lessonIdx: l,
+                    lessonName: group.lessonName,
+                    targetDay: tDay,
+                    addNum: 0,
+                    finalTotalNum: realExisting,
+                    sampleParsed: p,
+                    fallbackRawStr: null
+                  };
+                }
+                aggNumeric[aggKey].addNum = Math.round((aggNumeric[aggKey].addNum + addAmt) * 10) / 10;
+                aggNumeric[aggKey].finalTotalNum = Math.round((realExisting + aggNumeric[aggKey].addNum) * 10) / 10;
+              });
+            } else {
+              const ranked = targetDays
+                .map((td, idx) => {
+                  const cKey = `${td}_${l}`;
+                  const dInfo = distributedMissedMap[cKey];
+                  const isBeingMoved = Boolean((sourceDaysByLesson[l] && sourceDaysByLesson[l].has(td)) || (dInfo && (!dInfo.partState || dInfo.partState === "full") && !isCellDone(l, td)));
+                  const raw = isBeingMoved ? "" : (getCellValue(l, td) || "").trim();
+                  const hasExisting = (equalizeTotal && raw && raw !== "-" && raw.toUpperCase() !== "DENEME" && raw.toUpperCase() !== "SINAVI") ? 1 : 0;
+                  return { idx, td, hasExisting, load: globalDayLoad[td] || 0 };
+                })
+                .sort((a, b) => (a.hasExisting !== b.hasExisting ? a.hasExisting - b.hasExisting : (a.load !== b.load ? a.load - b.load : a.idx - b.idx)));
+              const tDay = ranked[0].td;
+              globalDayLoad[tDay] = (globalDayLoad[tDay] || 0) + 1;
+              itemTransfers.push({ targetDay: tDay, addNum: 0, prefix: "", unit: "", rawText: partStr });
+              additions.push({ lessonIdx: l, lessonName: group.lessonName, targetDay: tDay, addNum: 0, finalTotalNum: null, sampleParsed: null, fallbackRawStr: partStr });
+            }
+          });
 
           transfersBySourceId[it.id] = itemTransfers;
           const actualDays = sortDayIndicesChrono([...new Set(itemTransfers.map(t => t.targetDay))]);
