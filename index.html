@@ -2519,6 +2519,8 @@
       color: #ffd1a6 !important;
       font-style: italic;
       font-weight: 700;
+      text-decoration: line-through;
+      opacity: 0.85;
     }
     .editable-td.cell-distributed .cell-check {
       border-color: rgba(255, 173, 122, 0.7);
@@ -2526,12 +2528,78 @@
       color: #ffd1a6;
       font-weight: 900;
     }
+    /* İkiye bölünmüş dağıtım hücresi: Sol üstü çizili eski dağıtım | Sağ yeni aktif testler */
+    .editable-td.cell-split-distributed {
+      padding: 0 !important;
+      box-shadow: inset 0 0 0 1px rgba(255, 173, 122, 0.42);
+    }
+    .cell-split-wrap {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: stretch;
+      width: 100%;
+      min-height: 30px;
+    }
+    .cell-split-old {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 2px 5px;
+      background: linear-gradient(135deg, rgba(255, 173, 122, 0.2), rgba(180, 154, 255, 0.15));
+      border-right: 1px solid rgba(255, 173, 122, 0.42);
+      color: #ffd1a6;
+      font-size: .61rem;
+      font-style: italic;
+      font-weight: 700;
+      text-decoration: line-through;
+      white-space: nowrap;
+      max-width: 58px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      opacity: .86;
+    }
+    .cell-split-old-tag {
+      font-style: normal;
+      text-decoration: none;
+      display: inline-block;
+      font-size: .58rem;
+      opacity: .9;
+    }
+    .cell-split-new {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px 4px;
+      min-width: 0;
+      background: rgba(56, 217, 192, 0.06);
+    }
+    .cell-split-new.part-done {
+      background: rgba(112, 214, 164, 0.16);
+    }
+    .cell-split-new .editable-input {
+      min-width: 0;
+      flex: 1;
+      text-decoration: none !important;
+      font-style: normal !important;
+      font-weight: 700;
+    }
     body[data-theme="arcticfrost"] .editable-td.cell-distributed {
       background: linear-gradient(135deg, rgba(245, 158, 11, 0.2), rgba(139, 92, 246, 0.14)) !important;
       box-shadow: inset 0 0 0 1px rgba(217, 119, 6, 0.55);
     }
     body[data-theme="arcticfrost"] .editable-td.cell-distributed .editable-input {
       color: #92400e !important;
+    }
+    body[data-theme="arcticfrost"] .cell-split-old {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.18), rgba(139, 92, 246, 0.12));
+      border-right-color: rgba(217, 119, 6, 0.42);
+      color: #92400e;
+    }
+    body[data-theme="arcticfrost"] .cell-split-new {
+      background: rgba(14, 165, 233, 0.05);
+    }
+    body[data-theme="arcticfrost"] .cell-split-new.part-done {
+      background: rgba(16, 185, 129, 0.16);
     }
     .missed-preview-box {
       padding: 9px 11px;
@@ -5332,6 +5400,24 @@
         sp.firstDone = done;
       }
       saveSplitTasksMap();
+      const distInfo = distributedMissedMap[key];
+      if (distInfo && distInfo.partState === "first_only") {
+        const timeKey = `${STORAGE_PREFIX}time_${l}_${d}`;
+        if (sp.remDone && scheduledStart && scheduledEnd) {
+          const [sh, sm] = scheduledStart.split(":").map(Number);
+          const [eh, em] = scheduledEnd.split(":").map(Number);
+          const durationMin = Math.max(1, (eh * 60 + em) - (sh * 60 + sm));
+          safeStorage.setItem(timeKey, String(durationMin));
+        } else if (!sp.remDone) {
+          safeStorage.removeItem(timeKey);
+        }
+        safeStorage.setItem(`${STORAGE_PREFIX}done_${l}_${d}`, "0");
+        initEditableTable();
+        buildDailySessions();
+        updateScheduleEngine(true);
+        if (typeof saveCurrentWeekToStore === "function") saveCurrentWeekToStore();
+        return;
+      }
       const bothDone = Boolean(sp.firstDone && sp.remDone);
       setCellDone(l, d, bothDone, scheduledStart, scheduledEnd);
     }
@@ -5461,10 +5547,85 @@
 
         for (let dayIndex = 0; dayIndex < 7; dayIndex++) {
           const td = document.createElement("td");
-          td.dataset.cellKey = `${dayIndex}_${lessonIndex}`;
+          const cellKey = `${dayIndex}_${lessonIndex}`;
+          td.dataset.cellKey = cellKey;
           const done = isCellDone(lessonIndex, dayIndex);
-          const distInfo = distributedMissedMap[`${dayIndex}_${lessonIndex}`];
-          const isDistributed = Boolean(distInfo && !done);
+          const distInfo = distributedMissedMap[cellKey];
+          const splitInfo = splitTasksMap[cellKey];
+          const isSplitDist = Boolean(distInfo && distInfo.partState === "first_only" && splitInfo && !done);
+          const isDistributed = Boolean(distInfo && !done && !isSplitDist);
+
+          if (isSplitDist) {
+            const remDone = Boolean(splitInfo.remDone);
+            td.className = "editable-td cell-split-distributed";
+            td.title = `Sol: ↪ ${distInfo.targetLabels || "diğer günlere"} dağıtılan eski (${splitInfo.firstVal}) · Sağ: Yeni aktif görev (${splitInfo.remVal})`;
+
+            const splitWrap = document.createElement("div");
+            splitWrap.className = "cell-split-wrap";
+
+            const oldBox = document.createElement("div");
+            oldBox.className = "cell-split-old";
+            oldBox.title = `↪ ${distInfo.targetLabels || "diğer günlere"} dağıtıldı (${splitInfo.firstVal})`;
+            const oldTxt = document.createElement("span");
+            oldTxt.textContent = splitInfo.firstVal;
+            const oldTag = document.createElement("span");
+            oldTag.className = "cell-split-old-tag";
+            oldTag.textContent = "↪";
+            oldBox.append(oldTxt, oldTag);
+
+            const newBox = document.createElement("div");
+            newBox.className = "cell-split-new" + (remDone ? " part-done" : "");
+
+            const newInput = document.createElement("input");
+            newInput.type = "text";
+            newInput.className = "editable-input";
+            newInput.value = splitInfo.remVal || "";
+            newInput.disabled = isTableLocked;
+            newInput.title = "Yeni dağıtılan aktif görev";
+
+            const newCheckBtn = document.createElement("button");
+            newCheckBtn.type = "button";
+            newCheckBtn.className = "cell-check" + (remDone ? " checked" : "");
+            newCheckBtn.textContent = remDone ? "✓" : "";
+            newCheckBtn.title = remDone ? "Yeni görevin onayını kaldır" : "Yeni görevi onayla";
+
+            newInput.addEventListener("input", () => {
+              if (isTableLocked) return;
+              const nv = newInput.value.trim();
+              if (!nv || nv === "-") {
+                const origFirst = splitInfo.firstVal || distInfo.movedVal || "-";
+                distInfo.partState = "full";
+                safeStorage.setItem(`${STORAGE_PREFIX}val_${lessonIndex}_${dayIndex}`, origFirst);
+                delete splitTasksMap[cellKey];
+                saveDistributedMissedMap();
+                saveSplitTasksMap();
+                initEditableTable();
+              } else {
+                splitInfo.remVal = nv;
+                safeStorage.setItem(`${STORAGE_PREFIX}val_${lessonIndex}_${dayIndex}`, `${splitInfo.firstVal} + ${nv}`);
+                saveSplitTasksMap();
+              }
+              showSaveNote("Değişiklik kaydedildi ✓");
+              if (typeof updateMissedTasksBanner === "function") updateMissedTasksBanner();
+              buildDailySessions();
+              updateScheduleEngine(true);
+              if (typeof saveCurrentWeekToStore === "function") saveCurrentWeekToStore();
+            });
+
+            newCheckBtn.addEventListener("click", (e) => {
+              e.stopPropagation();
+              const nextRemDone = !Boolean(splitTasksMap[cellKey] && splitTasksMap[cellKey].remDone);
+              setTaskPartDone(lessonIndex, dayIndex, "rem", nextRemDone, "09:00", "11:00");
+              showSaveNote(nextRemDone ? "Yeni görev onaylandı ✓" : "Onay kaldırıldı");
+            });
+
+            newBox.append(newInput, newCheckBtn);
+            splitWrap.append(oldBox, newBox);
+            td.appendChild(splitWrap);
+            tr.appendChild(td);
+            continue;
+          }
+
           td.className = "editable-td" + (done ? " cell-done" : "") + (isDistributed ? " cell-distributed" : "");
           if (isDistributed) {
             td.title = `↪ ${distInfo.targetLabels || "sonraki günlere"} dağıtıldı (${distInfo.movedVal || ""}) · Onaylar veya silerseniz dağıtılan günlerden geri düşülür`;
@@ -5506,7 +5667,7 @@
             delete splitTasksMap[`${dayIndex}_${lessonIndex}`];
             saveSplitTasksMap();
             if (revertedTargetDays.length > 0) {
-              const shortDays = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
+              const shortDays = typeof getActiveWeekShortDays === "function" ? getActiveWeekShortDays() : ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
               const labels = revertedTargetDays.map(tdIdx => shortDays[tdIdx]).join(", ");
               showSaveNote(`✓ Kaydedildi · Dağıtılan günlerden (${labels}) testler geri düşüldü`);
             } else {
@@ -5527,7 +5688,7 @@
             }
             setCellDone(lessonIndex, dayIndex, !currentlyDone, "09:00", "11:00");
             if (revertedTargetDays.length > 0) {
-              const shortDays = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
+              const shortDays = typeof getActiveWeekShortDays === "function" ? getActiveWeekShortDays() : ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
               const labels = revertedTargetDays.map(tdIdx => shortDays[tdIdx]).join(", ");
               showSaveNote(`✓ Onaylandı · Dağıtılan günlerden (${labels}) testler otomatik geri düşüldü`);
             } else {
@@ -5626,24 +5787,30 @@
         const currentTopic = getLessonTopic(l);
         const splitInfo = splitTasksMap[`${dayIdx}_${l}`];
         if (splitInfo) {
-          rawActiveTasks.push({
-            lessonName: currentLessonName,
-            rawVal: splitInfo.firstVal,
-            sub: currentTopic,
-            lessonIdx: l,
-            dayIdx: dayIdx,
-            partType: "first",
-            isSplit: true
-          });
-          rawActiveTasks.push({
-            lessonName: currentLessonName,
-            rawVal: splitInfo.remVal,
-            sub: currentTopic ? `Kalan bölüm • ${currentTopic}` : "Kalan bölüm",
-            lessonIdx: l,
-            dayIdx: dayIdx,
-            partType: "rem",
-            isSplit: true
-          });
+          const skipFirstDist = Boolean(distInfo && distInfo.partState === "first_only");
+          const skipRemDist = Boolean(distInfo && distInfo.partState === "rem_only");
+          if (!skipFirstDist) {
+            rawActiveTasks.push({
+              lessonName: currentLessonName,
+              rawVal: splitInfo.firstVal,
+              sub: currentTopic,
+              lessonIdx: l,
+              dayIdx: dayIdx,
+              partType: "first",
+              isSplit: true
+            });
+          }
+          if (!skipRemDist) {
+            rawActiveTasks.push({
+              lessonName: currentLessonName,
+              rawVal: splitInfo.remVal,
+              sub: skipFirstDist ? currentTopic : (currentTopic ? `Kalan bölüm • ${currentTopic}` : "Kalan bölüm"),
+              lessonIdx: l,
+              dayIdx: dayIdx,
+              partType: "rem",
+              isSplit: true
+            });
+          }
         } else {
           const overrideVal = sessionOverrideValMap[`${dayIdx}_${l}`];
           rawActiveTasks.push({
@@ -8204,11 +8371,16 @@
       });
 
       const getExistingLessonAmountOnDay = (lIdx, dIdx, unitKey) => {
-        const distInfo = distributedMissedMap[`${dIdx}_${lIdx}`];
-        if (distInfo && distInfo.partState === "full" && !isCellDone(lIdx, dIdx)) {
-          return 0;
+        const cKey = `${dIdx}_${lIdx}`;
+        const distInfo = distributedMissedMap[cKey];
+        let raw = (getCellValue(lIdx, dIdx) || "").trim();
+        if (distInfo && !isCellDone(lIdx, dIdx)) {
+          if (distInfo.partState === "full") return 0;
+          if (distInfo.partState === "first_only") {
+            const sp = splitTasksMap[cKey];
+            raw = sp ? (sp.remVal || "").trim() : "";
+          }
         }
-        const raw = (getCellValue(lIdx, dIdx) || "").trim();
         if (!raw || raw === "-") return 0;
         const up = raw.toUpperCase();
         if (up === "DENEME" || up === "SINAVI") return 0;
@@ -8664,21 +8836,50 @@
       const addedText = sampleParsed ? formatTaskAmount(sampleParsed, addNum) : (fallbackRawStr || "").trim();
       if (!addedText || addedText === "-") return;
 
+      const cKey = `${targetDay}_${l}`;
       const curVal = (getCellValue(l, targetDay) || "").trim();
       const targetAlreadyDone = isCellDone(l, targetDay);
+      const prevDist = distributedMissedMap[cKey];
 
-      const prevDist = distributedMissedMap[`${targetDay}_${l}`];
-      const wasFullyDistributedAway = Boolean(prevDist && prevDist.partState === "full" && !targetAlreadyDone);
-
-      // Hedef hücre daha önce dağıtıldı işaretliyse kaldır (artık yeni aktif hedef oldu)
-      if (prevDist) {
-        delete distributedMissedMap[`${targetDay}_${l}`];
+      // Üstü çizili (önceden dağıtılmış) bir güne yeni test dağıtılıyorsa hücreyi ikiye böl:
+      // Sol taraf üstü çizili eski dağıtım (firstVal) | Sağ taraf yeni aktif testler (remVal)
+      if (prevDist && !targetAlreadyDone && (prevDist.partState === "full" || prevDist.partState === "first_only")) {
+        const existingSp = splitTasksMap[cKey];
+        if (prevDist.partState === "first_only" && existingSp && existingSp.firstVal) {
+          const curRem = (existingSp.remVal || "").trim();
+          const remParsed = parseTaskAmount(curRem);
+          const sameRemUnit = remParsed && sampleParsed &&
+            remParsed.unit.trim().toLowerCase() === sampleParsed.unit.trim().toLowerCase();
+          const nextRem = (!curRem || curRem === "-")
+            ? addedText
+            : (sameRemUnit ? formatTaskAmount(remParsed, remParsed.num + addNum) : `${curRem} + ${addedText}`);
+          existingSp.remVal = nextRem;
+          existingSp.remDone = false;
+          safeStorage.setItem(`${STORAGE_PREFIX}val_${l}_${targetDay}`, `${existingSp.firstVal} + ${nextRem}`);
+          safeStorage.setItem(`${STORAGE_PREFIX}done_${l}_${targetDay}`, "0");
+          return;
+        }
+        const oldFirst = (curVal && curVal !== "-") ? curVal : ((prevDist.movedVal || "").trim() || "-");
+        prevDist.partState = "first_only";
+        splitTasksMap[cKey] = {
+          firstVal: oldFirst,
+          remVal: addedText,
+          firstDone: false,
+          remDone: false
+        };
+        safeStorage.setItem(`${STORAGE_PREFIX}val_${l}_${targetDay}`, `${oldFirst} + ${addedText}`);
+        safeStorage.setItem(`${STORAGE_PREFIX}done_${l}_${targetDay}`, "0");
+        return;
       }
 
-      if (wasFullyDistributedAway || !curVal || curVal === "-") {
+      if (prevDist) {
+        delete distributedMissedMap[cKey];
+      }
+
+      if (!curVal || curVal === "-") {
         safeStorage.setItem(`${STORAGE_PREFIX}val_${l}_${targetDay}`, addedText);
         safeStorage.setItem(`${STORAGE_PREFIX}done_${l}_${targetDay}`, "0");
-        delete splitTasksMap[`${targetDay}_${l}`];
+        delete splitTasksMap[cKey];
         return;
       }
 
@@ -8692,7 +8893,7 @@
           : `${curVal} + ${addedText}`;
         safeStorage.setItem(`${STORAGE_PREFIX}val_${l}_${targetDay}`, mergedTotal);
         safeStorage.setItem(`${STORAGE_PREFIX}done_${l}_${targetDay}`, "0");
-        splitTasksMap[`${targetDay}_${l}`] = {
+        splitTasksMap[cKey] = {
           firstVal: curVal,
           remVal: addedText,
           firstDone: true,
@@ -8704,13 +8905,13 @@
       if (sameUnit) {
         const mergedTotal = formatTaskAmount(curParsed, curParsed.num + addNum);
         safeStorage.setItem(`${STORAGE_PREFIX}val_${l}_${targetDay}`, mergedTotal);
-        const existingSp = splitTasksMap[`${targetDay}_${l}`];
+        const existingSp = splitTasksMap[cKey];
         if (existingSp) {
           const remParsed = parseTaskAmount(existingSp.remVal);
           if (remParsed && remParsed.unit.trim().toLowerCase() === sampleParsed.unit.trim().toLowerCase()) {
             existingSp.remVal = formatTaskAmount(remParsed, remParsed.num + addNum);
           } else {
-            delete splitTasksMap[`${targetDay}_${l}`];
+            delete splitTasksMap[cKey];
           }
         }
       } else {
@@ -8720,7 +8921,7 @@
         } else {
           safeStorage.setItem(`${STORAGE_PREFIX}val_${l}_${targetDay}`, `${curVal} + ${addedText}`);
         }
-        delete splitTasksMap[`${targetDay}_${l}`];
+        delete splitTasksMap[cKey];
       }
     }
 
@@ -8786,12 +8987,32 @@
     }
 
     function subtractAmountFromCell(l, targetDay, transfer) {
+      const spKey = `${targetDay}_${l}`;
+      const existingSp = splitTasksMap[spKey];
+      const distInfo = distributedMissedMap[spKey];
+
+      // İkiye bölünmüş dağıtım hücresinde yalnızca sağdaki yeni kısımdan (remVal) düş
+      if (distInfo && distInfo.partState === "first_only" && existingSp) {
+        const remRes = subtractAmountFromCellValueStr(existingSp.remVal, transfer);
+        if (!remRes.changed) return false;
+        if (remRes.nextVal === "-") {
+          const origFirst = existingSp.firstVal || distInfo.movedVal || "-";
+          distInfo.partState = "full";
+          safeStorage.setItem(`${STORAGE_PREFIX}val_${l}_${targetDay}`, origFirst);
+          safeStorage.setItem(`${STORAGE_PREFIX}done_${l}_${targetDay}`, "0");
+          safeStorage.removeItem(`${STORAGE_PREFIX}time_${l}_${targetDay}`);
+          delete splitTasksMap[spKey];
+        } else {
+          existingSp.remVal = remRes.nextVal;
+          safeStorage.setItem(`${STORAGE_PREFIX}val_${l}_${targetDay}`, `${existingSp.firstVal} + ${remRes.nextVal}`);
+        }
+        if (sessionOverrideValMap[spKey]) delete sessionOverrideValMap[spKey];
+        return true;
+      }
+
       const curVal = (getCellValue(l, targetDay) || "").trim();
       const res = subtractAmountFromCellValueStr(curVal, transfer);
       if (!res.changed) return false;
-
-      const spKey = `${targetDay}_${l}`;
-      const existingSp = splitTasksMap[spKey];
 
       if (res.nextVal === "-") {
         safeStorage.setItem(`${STORAGE_PREFIX}val_${l}_${targetDay}`, "-");
@@ -8895,14 +9116,35 @@
     }
 
     function syncTargetCellDomInPlace(l, targetDay) {
-      const td = document.querySelector(`#editableTableBody td[data-cell-key="${targetDay}_${l}"]`);
+      const cKey = `${targetDay}_${l}`;
+      const td = document.querySelector(`#editableTableBody td[data-cell-key="${cKey}"]`);
       if (!td) return;
+      const distInfo = distributedMissedMap[cKey];
+      const splitInfo = splitTasksMap[cKey];
+      const newDone = isCellDone(l, targetDay);
+      const isSplitDist = Boolean(distInfo && distInfo.partState === "first_only" && splitInfo && !newDone);
+
+      if (td.classList.contains("cell-split-distributed") !== isSplitDist) {
+        initEditableTable();
+        return;
+      }
+
       const inp = td.querySelector(".editable-input");
       const chk = td.querySelector(".cell-check");
-      const newVal = getCellValue(l, targetDay);
-      const newDone = isCellDone(l, targetDay);
-      const stillDist = Boolean(distributedMissedMap[`${targetDay}_${l}`] && !newDone);
+      if (isSplitDist) {
+        if (inp && document.activeElement !== inp) inp.value = splitInfo.remVal || "";
+        const remDone = Boolean(splitInfo.remDone);
+        const newBox = td.querySelector(".cell-split-new");
+        if (newBox) newBox.classList.toggle("part-done", remDone);
+        if (chk) {
+          chk.classList.toggle("checked", remDone);
+          chk.textContent = remDone ? "✓" : "";
+        }
+        return;
+      }
 
+      const newVal = getCellValue(l, targetDay);
+      const stillDist = Boolean(distInfo && !newDone);
       if (inp && document.activeElement !== inp) {
         inp.value = newVal;
       }
