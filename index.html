@@ -5276,6 +5276,11 @@
           const todayIso = formatDateIsoLocal(now);
           const exactIdx = meta.isoDatesArr.indexOf(todayIso);
           if (exactIdx !== -1) return exactIdx;
+          if (meta.minId && todayIso < meta.minId) {
+            const firstIdx = meta.isoDatesArr.indexOf(meta.minId);
+            if (firstIdx !== -1) return firstIdx;
+            return 0;
+          }
           const jsDay = now.getDay();
           const jsShort3 = ["Paz", "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt"][jsDay];
           const dowIdx = meta.short3Arr ? meta.short3Arr.indexOf(jsShort3) : -1;
@@ -7943,13 +7948,91 @@
       showSaveNote("↩ Dağıtılan testler geri alındı (mevcut planınız korundu) ✓");
     }
 
-    function getMissedTasksFromPastDays(refDayIdx = getActiveDayIndex()) {
-      const shortDays = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
-      const fullDays = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"];
-      const missedList = [];
-      if (refDayIdx <= 0) return missedList;
+    function getActiveWeekIsoDates() {
+      if (typeof activeWeekId === "string" && activeWeekId && typeof getWeekMeta === "function") {
+        const meta = getWeekMeta(activeWeekId);
+        if (meta && Array.isArray(meta.isoDatesArr) && meta.isoDatesArr.length === 7) {
+          return meta.isoDatesArr;
+        }
+      }
+      return null;
+    }
 
-      for (let d = 0; d < refDayIdx; d++) {
+    function getReferenceDateIso(refDayIdx = getActiveDayIndex()) {
+      const isoDates = getActiveWeekIsoDates();
+      if (!isoDates) return "";
+      const daySel = document.getElementById("daySelect");
+      if (daySel && daySel.value !== "auto" && refDayIdx >= 0 && refDayIdx < 7) {
+        return isoDates[refDayIdx] || "";
+      }
+      if (typeof formatDateIsoLocal === "function") {
+        return formatDateIsoLocal(new Date());
+      }
+      return isoDates[refDayIdx] || "";
+    }
+
+    function getColumnChronoStatus(dIdx, refDayIdx = getActiveDayIndex()) {
+      if (refDayIdx >= 7) return "past";
+      const isoDates = getActiveWeekIsoDates();
+      const refIso = getReferenceDateIso(refDayIdx);
+      if (isoDates && isoDates[dIdx] && refIso) {
+        if (isoDates[dIdx] < refIso) return "past";
+        if (isoDates[dIdx] === refIso) return "today";
+        return "future";
+      }
+      if (dIdx < refDayIdx) return "past";
+      if (dIdx === refDayIdx) return "today";
+      return "future";
+    }
+
+    function sortDayIndicesChrono(indices) {
+      const isoDates = getActiveWeekIsoDates();
+      return [...indices].sort((a, b) => {
+        if (isoDates && isoDates[a] && isoDates[b] && isoDates[a] !== isoDates[b]) {
+          return isoDates[a] < isoDates[b] ? -1 : 1;
+        }
+        return a - b;
+      });
+    }
+
+    function getPastDayIndices(refDayIdx = getActiveDayIndex()) {
+      if (refDayIdx >= 7) return sortDayIndicesChrono([0, 1, 2, 3, 4, 5, 6]);
+      const past = [];
+      for (let d = 0; d < 7; d++) {
+        if (getColumnChronoStatus(d, refDayIdx) === "past") past.push(d);
+      }
+      return sortDayIndicesChrono(past);
+    }
+
+    function getRemainingDayIndices(refDayIdx = getActiveDayIndex(), includeToday = true) {
+      const rem = [];
+      for (let d = 0; d < 7; d++) {
+        const st = getColumnChronoStatus(d, refDayIdx);
+        if (st === "future" || (includeToday && st === "today")) rem.push(d);
+      }
+      return sortDayIndicesChrono(rem);
+    }
+
+    function isColumnWeekend(dIdx) {
+      const isoDates = getActiveWeekIsoDates();
+      if (isoDates && isoDates[dIdx] && typeof parseIsoDateLocal === "function") {
+        const dObj = parseIsoDateLocal(isoDates[dIdx]);
+        if (dObj) {
+          const dow = dObj.getDay();
+          return dow === 0 || dow === 6;
+        }
+      }
+      return dIdx === 5 || dIdx === 6;
+    }
+
+    function getMissedTasksFromPastDays(refDayIdx = getActiveDayIndex()) {
+      const shortDays = typeof getActiveWeekShortDays === "function" ? getActiveWeekShortDays() : ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
+      const fullDays = typeof getActiveWeekFullDays === "function" ? getActiveWeekFullDays() : ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"];
+      const missedList = [];
+      const pastDays = getPastDayIndices(refDayIdx);
+      if (pastDays.length === 0) return missedList;
+
+      for (const d of pastDays) {
         for (let l = 0; l < lessons.length; l++) {
           // Daha önce dağıtılıp highlight edilmiş eski gün hücrelerini tekrar eksik sayma! (Çift dağıtımı engeller)
           if (distributedMissedMap[`${d}_${l}`]) continue;
@@ -8028,9 +8111,10 @@
     let missedRowTargetDaysMap = {};
 
     function getDefaultTargetDaysForActiveDay(activeDay = getActiveDayIndex()) {
-      const days = [];
-      for (let d = activeDay; d <= 6; d++) days.push(d);
-      return days.length > 0 ? days : [6];
+      const days = getRemainingDayIndices(activeDay, true);
+      if (days.length > 0) return days;
+      const ordered = sortDayIndicesChrono([0, 1, 2, 3, 4, 5, 6]);
+      return [ordered[ordered.length - 1]];
     }
 
     // Seçili eksik görevlerin hangi günlere kaç test/sayfa ekleyeceğini canlı hesaplar ve her kaynak hücre için kesin aktarım kaydı (transfers) üretir
@@ -8047,11 +8131,8 @@
         if (mode === "today_only") {
           rawDays = [activeDay];
         } else if (mode === "tomorrow_onwards") {
-          if (activeDay < 6) {
-            for (let d = activeDay + 1; d <= 6; d++) rawDays.push(d);
-          } else {
-            rawDays = [6];
-          }
+          const futureOnly = getRemainingDayIndices(activeDay, false);
+          rawDays = futureOnly.length > 0 ? futureOnly : getDefaultTargetDaysForActiveDay(activeDay);
         } else if (mode === "custom_selected") {
           const rowDays = missedRowTargetDaysMap[item.id];
           if (Array.isArray(rowDays) && rowDays.length > 0) {
@@ -8067,9 +8148,9 @@
 
         // ALTIN KURAL: Bir dersin eksikleri, o dersin zaten eksik olarak taşınan eski günlerine veya daha önce dağıtılmış günlerine ASLA geri eklenmez!
         const forbidden = sourceDaysByLesson[item.lessonIdx] || new Set();
-        const uniqueSorted = [...new Set(rawDays)]
-          .filter(tDay => tDay !== item.dayIdx && !forbidden.has(tDay) && !distributedMissedMap[`${tDay}_${item.lessonIdx}`])
-          .sort((a, b) => a - b);
+        const uniqueSorted = sortDayIndicesChrono(
+          [...new Set(rawDays)].filter(tDay => tDay !== item.dayIdx && !forbidden.has(tDay) && !distributedMissedMap[`${tDay}_${item.lessonIdx}`])
+        );
         return uniqueSorted;
       };
 
@@ -8163,12 +8244,18 @@
           }
 
           transfersBySourceId[it.id] = itemTransfers;
-          const actualDays = [...new Set(itemTransfers.map(t => t.targetDay))].sort((a, b) => a - b);
+          const actualDays = sortDayIndicesChrono([...new Set(itemTransfers.map(t => t.targetDay))]);
           distributedItems.push({ item: it, targetDays: actualDays.length > 0 ? actualDays : targetDays, transfers: itemTransfers });
         });
 
+        const isoDatesForSort = getActiveWeekIsoDates();
         Object.values(aggNumeric)
-          .sort((a, b) => a.targetDay - b.targetDay)
+          .sort((a, b) => {
+            if (isoDatesForSort && isoDatesForSort[a.targetDay] && isoDatesForSort[b.targetDay] && isoDatesForSort[a.targetDay] !== isoDatesForSort[b.targetDay]) {
+              return isoDatesForSort[a.targetDay] < isoDatesForSort[b.targetDay] ? -1 : 1;
+            }
+            return a.targetDay - b.targetDay;
+          })
           .forEach(entry => additions.push(entry));
       });
 
@@ -8178,7 +8265,7 @@
     function updateMissedDistPreview() {
       const box = document.getElementById("missedDistPreviewBox");
       if (!box) return;
-      const shortDays = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
+      const shortDays = typeof getActiveWeekShortDays === "function" ? getActiveWeekShortDays() : ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
       const activeDay = getActiveDayIndex();
       const allMissed = getMissedTasksFromPastDays(activeDay);
       const selectedKeys = new Set();
@@ -8224,14 +8311,16 @@
       const hint = document.getElementById("missedTargetSummaryHint");
       if (!grid) return;
 
-      const shortDays = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
-      const fullDays = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"];
+      const shortDays = typeof getActiveWeekShortDays === "function" ? getActiveWeekShortDays() : ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
+      const fullDays = typeof getActiveWeekFullDays === "function" ? getActiveWeekFullDays() : ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"];
+      const weekMeta = (typeof activeWeekId === "string" && activeWeekId && typeof getWeekMeta === "function") ? getWeekMeta(activeWeekId) : null;
       const activeDay = getActiveDayIndex();
 
       grid.innerHTML = "";
       shortDays.forEach((lbl, dIdx) => {
         const isSelected = missedGlobalTargetDays.includes(dIdx);
-        const isToday = dIdx === activeDay;
+        const chronoStatus = getColumnChronoStatus(dIdx, activeDay);
+        const isToday = chronoStatus === "today";
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "missed-target-day-btn" + (isSelected ? " active" : "") + (isToday ? " is-today" : "");
@@ -8241,16 +8330,17 @@
 
         const subSpan = document.createElement("span");
         subSpan.className = "day-sub-tag";
-        subSpan.textContent = isToday ? "Bugün" : (dIdx < activeDay ? "Geçmiş" : "Kalan");
+        subSpan.textContent = isToday ? "Bugün" : (chronoStatus === "past" ? "Geçmiş" : "Kalan");
 
         btn.append(nameSpan, subSpan);
-        btn.title = `${fullDays[dIdx]} gününü hedef günlere ekle/çıkar`;
+        const dateHint = (weekMeta && weekMeta.shortDatesArr && weekMeta.shortDatesArr[dIdx]) ? ` (${weekMeta.shortDatesArr[dIdx]})` : "";
+        btn.title = `${fullDays[dIdx]}${dateHint} gününü hedef günlere ekle/çıkar`;
         btn.addEventListener("click", () => {
           if (missedGlobalTargetDays.includes(dIdx)) {
             if (missedGlobalTargetDays.length <= 1) return;
             missedGlobalTargetDays = missedGlobalTargetDays.filter(x => x !== dIdx);
           } else {
-            missedGlobalTargetDays = [...missedGlobalTargetDays, dIdx].sort((a, b) => a - b);
+            missedGlobalTargetDays = sortDayIndicesChrono([...missedGlobalTargetDays, dIdx]);
           }
           syncAllRowsWithGlobalTargetDays();
           renderMissedTargetDaysBar();
@@ -8285,16 +8375,16 @@
       if (preset === "today_only") {
         nextDays = [activeDay];
       } else if (preset === "tomorrow_onwards") {
-        if (activeDay < 6) {
-          for (let d = activeDay + 1; d <= 6; d++) nextDays.push(d);
-        } else {
-          nextDays = [6];
-        }
+        const futureOnly = getRemainingDayIndices(activeDay, false);
+        nextDays = futureOnly.length > 0 ? futureOnly : getDefaultTargetDaysForActiveDay(activeDay);
       } else if (preset === "weekdays_rem") {
-        for (let d = activeDay; d <= 4; d++) nextDays.push(d);
-        if (nextDays.length === 0) nextDays = [0, 1, 2, 3, 4];
+        nextDays = getRemainingDayIndices(activeDay, true).filter(d => !isColumnWeekend(d));
+        if (nextDays.length === 0) {
+          nextDays = sortDayIndicesChrono([0, 1, 2, 3, 4, 5, 6].filter(d => !isColumnWeekend(d)));
+        }
       } else if (preset === "weekend") {
-        nextDays = [5, 6];
+        nextDays = sortDayIndicesChrono([0, 1, 2, 3, 4, 5, 6].filter(d => isColumnWeekend(d)));
+        if (nextDays.length === 0) nextDays = [5, 6];
       } else {
         nextDays = getDefaultTargetDaysForActiveDay(activeDay);
       }
@@ -8310,9 +8400,10 @@
       const subEl = document.getElementById("missedModalSubtitle");
       if (!modal || !listEl) return;
 
-      const shortDays = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
-      const fullDays = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"];
+      const shortDays = typeof getActiveWeekShortDays === "function" ? getActiveWeekShortDays() : ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
+      const fullDays = typeof getActiveWeekFullDays === "function" ? getActiveWeekFullDays() : ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"];
       const activeDay = getActiveDayIndex();
+      const pastDays = getPastDayIndices(activeDay);
       const missed = getMissedTasksFromPastDays(activeDay);
 
       missedGlobalTargetDays = getDefaultTargetDaysForActiveDay(activeDay);
@@ -8324,15 +8415,15 @@
       updateRestoreDistBtnUI();
 
       if (subEl) {
-        subEl.textContent = activeDay === 0
-          ? "Bugün Pazartesi (haftanın ilk günü). Geçmiş gün eksiği bulunmuyor; üstten günü değiştirerek diğer günlere göre de dağıtabilirsiniz."
-          : `${fullDays[activeDay]} öncesi günlerde (${fullDays.slice(0, activeDay).join(", ")}) tamamlanmamış görevleri seçip istediğiniz günlere dağıtın.`;
+        subEl.textContent = pastDays.length === 0
+          ? "Bu hafta için geçmiş gün eksiği bulunmuyor; üstten günü değiştirerek diğer günlere göre de dağıtabilirsiniz."
+          : `Geçmiş günlerde (${pastDays.map(d => fullDays[d]).join(", ")}) tamamlanmamış görevleri seçip istediğiniz günlere dağıtın.`;
       }
 
       listEl.innerHTML = "";
       if (missed.length === 0) {
         const distCount = Object.keys(distributedMissedMap || {}).length;
-        listEl.innerHTML = `<div style="padding:16px 12px; text-align:center; color:var(--green); font-size:.8rem; font-weight:650; background:rgba(112,214,164,.08); border:1px solid rgba(112,214,164,.25); border-radius:11px;">🎉 ${fullDays[activeDay]} öncesinde dağıtılmamış eksik görev yok.${distCount > 0 ? `<div style="margin-top:6px; font-size:.7rem; color:#ffbe8f;">(${distCount} eski görev çizelgede turuncu/mor vurgulu olarak dağıtıldı. Onaylarsanız veya silerseniz dağıtılan günlerden otomatik geri düşülür.)</div>` : ""}</div>`;
+        listEl.innerHTML = `<div style="padding:16px 12px; text-align:center; color:var(--green); font-size:.8rem; font-weight:650; background:rgba(112,214,164,.08); border:1px solid rgba(112,214,164,.25); border-radius:11px;">🎉 Önceki günlerde dağıtılmamış eksik görev yok.${distCount > 0 ? `<div style="margin-top:6px; font-size:.7rem; color:#ffbe8f;">(${distCount} eski görev çizelgede turuncu/mor vurgulu olarak dağıtıldı. Onaylarsanız veya silerseniz dağıtılan günlerden otomatik geri düşülür.)</div>` : ""}</div>`;
       } else {
         missed.forEach(item => {
           const card = document.createElement("div");
@@ -8404,7 +8495,7 @@
             chip.className = "missed-row-day-chip js-missed-row-day-chip" + (isAct ? " active" : "");
             chip.dataset.itemId = item.id;
             chip.dataset.targetDay = String(dIdx);
-            chip.textContent = dIdx === activeDay ? `${dName} (Bugün)` : dName;
+            chip.textContent = getColumnChronoStatus(dIdx, activeDay) === "today" ? `${dName} (Bugün)` : dName;
             chip.addEventListener("click", (ev) => {
               ev.stopPropagation();
               const curArr = missedRowTargetDaysMap[item.id] || [];
@@ -8413,7 +8504,7 @@
                 missedRowTargetDaysMap[item.id] = curArr.filter(x => x !== dIdx);
                 chip.classList.remove("active");
               } else {
-                missedRowTargetDaysMap[item.id] = [...curArr, dIdx].sort((a, b) => a - b);
+                missedRowTargetDaysMap[item.id] = sortDayIndicesChrono([...curArr, dIdx]);
                 chip.classList.add("active");
               }
               updateMissedDistPreview();
@@ -8737,7 +8828,7 @@
       // Dağıtımdan hemen önce kalıcı yedek al (sayfa yenilense bile "Eski Haline Döndür" çalışır!)
       savePreDistributionBackup("Eksik Görev Dağıtımı");
 
-      const shortDays = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
+      const shortDays = typeof getActiveWeekShortDays === "function" ? getActiveWeekShortDays() : ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
 
       // 1) Yeni hedef günlere eksikleri akıllıca ekle
       plan.additions.forEach(a => {
@@ -8780,7 +8871,7 @@
 
       if (distributeSelectedMissedItems(selectedItems, mode)) {
         closeMissedTasksModal();
-        const shortDays = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
+        const shortDays = typeof getActiveWeekShortDays === "function" ? getActiveWeekShortDays() : ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
         const dayNamesList = missedGlobalTargetDays.map(d => shortDays[d]).join(", ");
         showSaveNote(`🔄 ${selectedItems.length} eksik görev (${dayNamesList}) günlerine dağıtıldı • Eski hücreler vurgulandı ✓`);
       }
@@ -9677,6 +9768,7 @@
       initEditableTable();
       buildDailySessions();
       updateScheduleEngine(true);
+      updateMissedTasksBanner();
       toggleEditWeekDateBar(false);
       showSaveNote(`📆 Sütun tarihleri güncellendi: ${newMeta.label}`);
     }
