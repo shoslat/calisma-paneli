@@ -3881,6 +3881,7 @@
             <span class="missed-target-title">📅 Hangi Günlere Dağıtılsın? (Toplu Gün Seçimi)</span>
             <div class="missed-target-presets">
               <button type="button" class="mini-action-btn purple" style="padding:3px 8px; font-size:.63rem;" onclick="setMissedTargetDaysPreset('remaining_all')">Tüm Kalanlar</button>
+              <button type="button" class="mini-action-btn" style="padding:3px 8px; font-size:.63rem; border-color:rgba(255,173,122,.5); color:#ffd1a6;" onclick="setMissedTargetDaysPreset('remaining_plus_mon')">+ Haftaya Pzt</button>
               <button type="button" class="mini-action-btn green-btn" style="padding:3px 8px; font-size:.63rem;" onclick="setMissedTargetDaysPreset('today_only')">Sadece Bugün</button>
               <button type="button" class="mini-action-btn cyan-btn" style="padding:3px 8px; font-size:.63rem;" onclick="setMissedTargetDaysPreset('tomorrow_onwards')">Yarından İtibaren</button>
               <button type="button" class="mini-action-btn" style="padding:3px 8px; font-size:.63rem;" onclick="setMissedTargetDaysPreset('weekdays_rem')">Kalan H.İçi</button>
@@ -8341,12 +8342,13 @@
           rawDays = getDefaultTargetDaysForActiveDay(activeDay);
         }
 
-        // Kendi kaynak gününe (aynı hamlede taşınan eski gününe) geri ekleme yapma; ancak daha önce dağıtılmış bir güne (ör. haftaya aynı gün) tekrar dağıtıma izin ver
+        // Özel seçim modunda kullanıcının seçtiği tüm hedef günlere (geçmiş/kaynak gün seçilmişse hücreyi ikiye bölerek) dağıtıma izin ver
         const forbidden = sourceDaysByLesson[item.lessonIdx] || new Set();
-        const uniqueSorted = sortDayIndicesChrono(
-          [...new Set(rawDays)].filter(tDay => tDay !== item.dayIdx && !forbidden.has(tDay))
-        );
-        return uniqueSorted;
+        const baseUnique = [...new Set(rawDays)];
+        const filtered = mode === "custom_selected"
+          ? baseUnique
+          : baseUnique.filter(tDay => tDay !== item.dayIdx && !forbidden.has(tDay));
+        return sortDayIndicesChrono(filtered);
       };
 
       const groupedBuckets = {};
@@ -8371,11 +8373,14 @@
       });
 
       const getExistingLessonAmountOnDay = (lIdx, dIdx, unitKey) => {
+        if (sourceDaysByLesson[lIdx] && sourceDaysByLesson[lIdx].has(dIdx)) {
+          return 0;
+        }
         const cKey = `${dIdx}_${lIdx}`;
         const distInfo = distributedMissedMap[cKey];
         let raw = (getCellValue(lIdx, dIdx) || "").trim();
         if (distInfo && !isCellDone(lIdx, dIdx)) {
-          if (distInfo.partState === "full") return 0;
+          if (!distInfo.partState || distInfo.partState === "full") return 0;
           if (distInfo.partState === "first_only") {
             const sp = splitTasksMap[cKey];
             raw = sp ? (sp.remVal || "").trim() : "";
@@ -8649,15 +8654,13 @@
 
       if (hint) {
         const selectedNames = missedGlobalTargetDays.map(d => shortDays[d]).join(", ");
-        hint.innerHTML = `Seçili hedef günler (<b>${missedGlobalTargetDays.length} gün</b>): <b style="color:var(--purple)">${selectedNames || "Yok"}</b> • Görevler kendi eski gününe ASLA tekrar eklenmez.`;
+        hint.innerHTML = `Seçili hedef günler (<b>${missedGlobalTargetDays.length} gün</b>): <b style="color:var(--purple)">${selectedNames || "Yok"}</b> • Geçmiş veya dağıtılmış bir günü seçerseniz eski görev üstü çizili kalır, yeni testler yanına bölünerek eklenir.`;
       }
     }
 
     function syncAllRowsWithGlobalTargetDays() {
       Object.keys(missedRowTargetDaysMap).forEach(id => {
-        const srcDay = Number(id.split("_")[0]);
-        const filtered = missedGlobalTargetDays.filter(d => d !== srcDay);
-        missedRowTargetDaysMap[id] = filtered.length > 0 ? filtered : [...missedGlobalTargetDays];
+        missedRowTargetDaysMap[id] = [...missedGlobalTargetDays];
       });
       document.querySelectorAll(".js-missed-row-day-chip").forEach(chip => {
         const id = chip.dataset.itemId;
@@ -8675,6 +8678,11 @@
       } else if (preset === "tomorrow_onwards") {
         const futureOnly = getRemainingDayIndices(activeDay, false);
         nextDays = futureOnly.length > 0 ? futureOnly : getDefaultTargetDaysForActiveDay(activeDay);
+      } else if (preset === "remaining_plus_mon") {
+        const shortDays = typeof getActiveWeekShortDays === "function" ? getActiveWeekShortDays() : ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
+        const monIdx = shortDays.indexOf("Pzt");
+        const baseRem = getDefaultTargetDaysForActiveDay(activeDay);
+        nextDays = [...new Set([...baseRem, monIdx !== -1 ? monIdx : 0])];
       } else if (preset === "weekdays_rem") {
         nextDays = getRemainingDayIndices(activeDay, true).filter(d => !isColumnWeekend(d));
         if (nextDays.length === 0) {
@@ -8707,7 +8715,7 @@
       missedGlobalTargetDays = getDefaultTargetDaysForActiveDay(activeDay);
       missedRowTargetDaysMap = {};
       missed.forEach(item => {
-        missedRowTargetDaysMap[item.id] = missedGlobalTargetDays.filter(d => d !== item.dayIdx);
+        missedRowTargetDaysMap[item.id] = [...missedGlobalTargetDays];
       });
       renderMissedTargetDaysBar();
       refreshMissedStrategyButtonsUI();
@@ -8787,14 +8795,15 @@
           daysRow.appendChild(rowDayLbl);
 
           shortDays.forEach((dName, dIdx) => {
-            if (dIdx === item.dayIdx) return; // Kendi gününe dağıtımı tamamen kapat
             const chip = document.createElement("button");
             chip.type = "button";
             const isAct = (missedRowTargetDaysMap[item.id] || []).includes(dIdx);
             chip.className = "missed-row-day-chip js-missed-row-day-chip" + (isAct ? " active" : "");
             chip.dataset.itemId = item.id;
             chip.dataset.targetDay = String(dIdx);
-            chip.textContent = getColumnChronoStatus(dIdx, activeDay) === "today" ? `${dName} (Bugün)` : dName;
+            chip.textContent = dIdx === item.dayIdx
+              ? `${dName} (Böl)`
+              : (getColumnChronoStatus(dIdx, activeDay) === "today" ? `${dName} (Bugün)` : dName);
             chip.addEventListener("click", (ev) => {
               ev.stopPropagation();
               const curArr = missedRowTargetDaysMap[item.id] || [];
@@ -8843,7 +8852,7 @@
 
       // Üstü çizili (önceden dağıtılmış) bir güne yeni test dağıtılıyorsa hücreyi ikiye böl:
       // Sol taraf üstü çizili eski dağıtım (firstVal) | Sağ taraf yeni aktif testler (remVal)
-      if (prevDist && !targetAlreadyDone && (prevDist.partState === "full" || prevDist.partState === "first_only")) {
+      if (prevDist && !targetAlreadyDone && (!prevDist.partState || prevDist.partState === "full" || prevDist.partState === "first_only")) {
         const existingSp = splitTasksMap[cKey];
         if (prevDist.partState === "first_only" && existingSp && existingSp.firstVal) {
           const curRem = (existingSp.remVal || "").trim();
@@ -9202,12 +9211,7 @@
 
       const shortDays = typeof getActiveWeekShortDays === "function" ? getActiveWeekShortDays() : ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
 
-      // 1) Yeni hedef günlere eksikleri akıllıca ekle
-      plan.additions.forEach(a => {
-        addMissedAmountToCell(a.lessonIdx, a.targetDay, a.addNum, a.sampleParsed, a.fallbackRawStr);
-      });
-
-      // 2) Eski gün hücrelerini ASLA SİLME! Sadece dağıtıldığı belli olsun diye kesin aktarım kaydıyla (transfers) birlikte distributedMissedMap içine kaydet
+      // 1) Önce dağıtılan eski gün hücrelerini distributedMissedMap içine kaydet (böylece o gün aynı zamanda hedef seçildiyse 2. adımda otomatik ikiye bölünür!)
       plan.distributedItems.forEach(({ item, targetDays, transfers }) => {
         const d = item.dayIdx;
         const l = item.lessonIdx;
@@ -9215,10 +9219,15 @@
           movedVal: item.missedVal,
           targetDays: [...targetDays],
           targetLabels: targetDays.map(td => shortDays[td]).join(", "),
-          partState: item.partState,
+          partState: item.partState || "full",
           transfers: Array.isArray(transfers) ? transfers.map(t => ({ ...t })) : [],
           at: new Date().toISOString()
         };
+      });
+
+      // 2) Yeni hedef günlere eksikleri akıllıca ekle (üstü çizili eski gün hedef seçildiyse otomatik ikiye bölüp yanına yazar)
+      plan.additions.forEach(a => {
+        addMissedAmountToCell(a.lessonIdx, a.targetDay, a.addNum, a.sampleParsed, a.fallbackRawStr);
       });
 
       saveSplitTasksMap();
