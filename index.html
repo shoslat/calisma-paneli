@@ -3812,15 +3812,22 @@
           <div class="missed-target-top">
             <span class="missed-target-title">📅 Hangi Günlere Dağıtılsın? (Toplu Gün Seçimi)</span>
             <div class="missed-target-presets">
-              <button type="button" class="mini-action-btn purple" style="padding:3px 8px; font-size:.63rem;" onclick="setMissedTargetDaysPreset('remaining_all')">Bugün – Pazar</button>
+              <button type="button" class="mini-action-btn purple" style="padding:3px 8px; font-size:.63rem;" onclick="setMissedTargetDaysPreset('remaining_all')">Tüm Kalanlar</button>
               <button type="button" class="mini-action-btn green-btn" style="padding:3px 8px; font-size:.63rem;" onclick="setMissedTargetDaysPreset('today_only')">Sadece Bugün</button>
-              <button type="button" class="mini-action-btn cyan-btn" style="padding:3px 8px; font-size:.63rem;" onclick="setMissedTargetDaysPreset('tomorrow_onwards')">Yarın – Pazar</button>
+              <button type="button" class="mini-action-btn cyan-btn" style="padding:3px 8px; font-size:.63rem;" onclick="setMissedTargetDaysPreset('tomorrow_onwards')">Yarından İtibaren</button>
               <button type="button" class="mini-action-btn" style="padding:3px 8px; font-size:.63rem;" onclick="setMissedTargetDaysPreset('weekdays_rem')">Kalan H.İçi</button>
               <button type="button" class="mini-action-btn" style="padding:3px 8px; font-size:.63rem;" onclick="setMissedTargetDaysPreset('weekend')">Hafta Sonu</button>
             </div>
           </div>
           <div class="missed-target-days-grid" id="missedTargetDaysGrid"></div>
           <div style="font-size:.65rem; color:var(--muted);" id="missedTargetSummaryHint">İstediğiniz günlere tıklayarak açıp kapatabilirsiniz. Ayrıca aşağıdaki her görevin kendi satırından o göreve özel gün de seçebilirsiniz.</div>
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-top:7px; padding-top:7px; border-top:1px solid rgba(255,255,255,.08);">
+            <span style="font-size:.66rem; font-weight:750; color:var(--cyan);">⚙️ Dağıtım Yöntemi:</span>
+            <div style="display:flex; gap:5px; flex-wrap:wrap;">
+              <button type="button" id="missedStrategyEqualizeBtn" class="mini-action-btn purple" style="padding:4px 9px; font-size:.64rem;" onclick="setMissedDistStrategy('equalize_total')">⚖️ Toplam Yükü Eşitle</button>
+              <button type="button" id="missedStrategyEqualAddBtn" class="mini-action-btn" style="padding:4px 9px; font-size:.64rem;" onclick="setMissedDistStrategy('equal_add')">➕ Her Güne Eşit Ekle (+3/+3)</button>
+            </div>
+          </div>
         </div>
 
         <div class="missed-task-list" id="missedTasksList"></div>
@@ -8109,6 +8116,27 @@
 
     let missedGlobalTargetDays = [];
     let missedRowTargetDaysMap = {};
+    let missedDistStrategy = safeStorage.getItem("lg_missed_dist_strategy") === "equal_add" ? "equal_add" : "equalize_total";
+
+    function refreshMissedStrategyButtonsUI() {
+      const eqBtn = document.getElementById("missedStrategyEqualizeBtn");
+      const addBtn = document.getElementById("missedStrategyEqualAddBtn");
+      if (eqBtn) {
+        eqBtn.classList.toggle("purple", missedDistStrategy === "equalize_total");
+        eqBtn.style.opacity = missedDistStrategy === "equalize_total" ? "1" : "0.65";
+      }
+      if (addBtn) {
+        addBtn.classList.toggle("cyan-btn", missedDistStrategy === "equal_add");
+        addBtn.style.opacity = missedDistStrategy === "equal_add" ? "1" : "0.65";
+      }
+    }
+
+    function setMissedDistStrategy(nextStrategy) {
+      missedDistStrategy = nextStrategy === "equal_add" ? "equal_add" : "equalize_total";
+      safeStorage.setItem("lg_missed_dist_strategy", missedDistStrategy);
+      refreshMissedStrategyButtonsUI();
+      updateMissedDistPreview();
+    }
 
     function getDefaultTargetDaysForActiveDay(activeDay = getActiveDayIndex()) {
       const days = getRemainingDayIndices(activeDay, true);
@@ -8270,12 +8298,13 @@
       const globalDayLoad = {};
       const lessonUnitLevels = {}; // `${lessonIdx}__${uKey}` -> { [dayIdx]: currentLevel }
 
+      const equalizeTotal = missedDistStrategy !== "equal_add";
       const getOrInitLevelMap = (lIdx, uKey, tDays) => {
         const key = `${lIdx}__${uKey}`;
         if (!lessonUnitLevels[key]) lessonUnitLevels[key] = {};
         tDays.forEach(td => {
           if (lessonUnitLevels[key][td] === undefined) {
-            lessonUnitLevels[key][td] = getExistingLessonAmountOnDay(lIdx, td, uKey);
+            lessonUnitLevels[key][td] = equalizeTotal ? getExistingLessonAmountOnDay(lIdx, td, uKey) : 0;
           }
         });
         return lessonUnitLevels[key];
@@ -8301,25 +8330,26 @@
               const tDay = targetDays[idx];
               itemTransfers.push({ targetDay: tDay, addNum: addAmt, prefix: p.prefix, unit: p.unit, rawText: null });
               const aggKey = `${tDay}__${uKey}`;
+              const realExisting = getExistingLessonAmountOnDay(l, tDay, uKey);
               if (!aggNumeric[aggKey]) {
                 aggNumeric[aggKey] = {
                   lessonIdx: l,
                   lessonName: group.lessonName,
                   targetDay: tDay,
                   addNum: 0,
-                  finalTotalNum: levelMap[tDay],
+                  finalTotalNum: realExisting,
                   sampleParsed: p,
                   fallbackRawStr: null
                 };
               }
               aggNumeric[aggKey].addNum = Math.round((aggNumeric[aggKey].addNum + addAmt) * 10) / 10;
-              aggNumeric[aggKey].finalTotalNum = levelMap[tDay];
+              aggNumeric[aggKey].finalTotalNum = Math.round((realExisting + aggNumeric[aggKey].addNum) * 10) / 10;
             });
           } else {
             const ranked = targetDays
               .map((td, idx) => {
                 const raw = (getCellValue(l, td) || "").trim();
-                const hasExisting = (raw && raw !== "-" && raw.toUpperCase() !== "DENEME" && raw.toUpperCase() !== "SINAVI") ? 1 : 0;
+                const hasExisting = (equalizeTotal && raw && raw !== "-" && raw.toUpperCase() !== "DENEME" && raw.toUpperCase() !== "SINAVI") ? 1 : 0;
                 return { idx, td, hasExisting, load: globalDayLoad[td] || 0 };
               })
               .sort((a, b) => (a.hasExisting !== b.hasExisting ? a.hasExisting - b.hasExisting : (a.load !== b.load ? a.load - b.load : a.idx - b.idx)));
@@ -8387,9 +8417,12 @@
       const singleDayWarn = missedGlobalTargetDays.length === 1
         ? `<div style="color:#ffad7a; font-weight:700;">⚠️ Dikkat: Yalnızca 1 hedef gün (${shortDays[missedGlobalTargetDays[0]]}) seçili! Tüm seçili eksikler o tek güne toplanacak.</div>`
         : "";
+      const strategyLabel = missedDistStrategy === "equal_add"
+        ? "➕ Her Güne Eşit Ekleyerek"
+        : "⚖️ Toplam Yükü Eşitleyerek";
 
       box.innerHTML = `
-        <div style="font-weight:750; color:var(--cyan);">👀 Dağıtım Önizlemesi (Mevcut Yükü Eşitleyerek):</div>
+        <div style="font-weight:750; color:var(--cyan);">👀 Dağıtım Önizlemesi (${strategyLabel}):</div>
         ${singleDayWarn}
         ${lines.join("")}
       `;
@@ -8501,6 +8534,7 @@
         missedRowTargetDaysMap[item.id] = missedGlobalTargetDays.filter(d => d !== item.dayIdx);
       });
       renderMissedTargetDaysBar();
+      refreshMissedStrategyButtonsUI();
       updateRestoreDistBtnUI();
 
       if (subEl) {
