@@ -8175,21 +8175,115 @@
         groupedBuckets[groupKey].items.push(item);
       });
 
-      const additions = []; // { lessonIdx, lessonName, targetDay, addNum, sampleParsed, fallbackRawStr }
+      const getExistingLessonAmountOnDay = (lIdx, dIdx, unitKey) => {
+        const raw = (getCellValue(lIdx, dIdx) || "").trim();
+        if (!raw || raw === "-") return 0;
+        const up = raw.toUpperCase();
+        if (up === "DENEME" || up === "SINAVI") return 0;
+        const parts = raw.includes(" + ") ? raw.split(" + ") : [raw];
+        let sum = 0;
+        parts.forEach(part => {
+          const parsed = parseTaskAmount(part);
+          if (parsed && parsed.unit.trim().toLowerCase() === unitKey) {
+            sum += parsed.num;
+          }
+        });
+        return Math.round(sum * 10) / 10;
+      };
+
+      const distributeUnitsWaterFill = (totalUnits, tDays, levelMap, globalLoad, stepUnit = 1) => {
+        const n = tDays.length;
+        const adds = new Array(n).fill(0);
+        if (n === 0 || totalUnits <= 0) return adds;
+
+        const levels = tDays.map(td => Number(levelMap[td]) || 0);
+        const totalSteps = Math.max(1, Math.round(totalUnits / stepUnit));
+
+        if (totalSteps <= 500) {
+          for (let s = 0; s < totalSteps; s++) {
+            let bestIdx = 0;
+            for (let i = 1; i < n; i++) {
+              const diffLvl = levels[i] - levels[bestIdx];
+              if (diffLvl < -1e-6) {
+                bestIdx = i;
+              } else if (Math.abs(diffLvl) <= 1e-6) {
+                const loadI = globalLoad[tDays[i]] || 0;
+                const loadB = globalLoad[tDays[bestIdx]] || 0;
+                if (loadI < loadB - 1e-6) bestIdx = i;
+              }
+            }
+            adds[bestIdx] = Math.round((adds[bestIdx] + stepUnit) * 10) / 10;
+            levels[bestIdx] = Math.round((levels[bestIdx] + stepUnit) * 10) / 10;
+            globalLoad[tDays[bestIdx]] = Math.round(((globalLoad[tDays[bestIdx]] || 0) + stepUnit) * 10) / 10;
+          }
+          tDays.forEach((td, i) => { levelMap[td] = levels[i]; });
+          return adds;
+        }
+
+        const maxLevel = Math.max(...levels);
+        let remaining = totalUnits;
+        let gapSum = 0;
+        for (let i = 0; i < n; i++) gapSum += Math.max(0, maxLevel - levels[i]);
+        if (remaining >= gapSum) {
+          for (let i = 0; i < n; i++) {
+            const fill = Math.round(Math.max(0, maxLevel - levels[i]) * 10) / 10;
+            adds[i] = Math.round((adds[i] + fill) * 10) / 10;
+            levels[i] = Math.round((levels[i] + fill) * 10) / 10;
+            globalLoad[tDays[i]] = Math.round(((globalLoad[tDays[i]] || 0) + fill) * 10) / 10;
+            remaining = Math.round((remaining - fill) * 10) / 10;
+          }
+          const remSteps = Math.round(remaining / stepUnit);
+          const baseSteps = Math.floor(remSteps / n);
+          const extraSteps = remSteps % n;
+          const baseAmt = Math.round(baseSteps * stepUnit * 10) / 10;
+          for (let i = 0; i < n; i++) {
+            adds[i] = Math.round((adds[i] + baseAmt) * 10) / 10;
+            levels[i] = Math.round((levels[i] + baseAmt) * 10) / 10;
+            globalLoad[tDays[i]] = Math.round(((globalLoad[tDays[i]] || 0) + baseAmt) * 10) / 10;
+          }
+          if (extraSteps > 0) {
+            const ranked = tDays
+              .map((td, idx) => ({ idx, load: globalLoad[td] || 0 }))
+              .sort((a, b) => (a.load !== b.load ? a.load - b.load : a.idx - b.idx));
+            for (let r = 0; r < extraSteps; r++) {
+              const idx = ranked[r].idx;
+              adds[idx] = Math.round((adds[idx] + stepUnit) * 10) / 10;
+              levels[idx] = Math.round((levels[idx] + stepUnit) * 10) / 10;
+              globalLoad[tDays[idx]] = Math.round(((globalLoad[tDays[idx]] || 0) + stepUnit) * 10) / 10;
+            }
+          }
+        } else {
+          const baseAmt = Math.round(Math.floor((remaining / n) / stepUnit) * stepUnit * 10) / 10;
+          for (let i = 0; i < n; i++) {
+            adds[i] = baseAmt;
+            levels[i] = Math.round((levels[i] + baseAmt) * 10) / 10;
+            globalLoad[tDays[i]] = Math.round(((globalLoad[tDays[i]] || 0) + baseAmt) * 10) / 10;
+          }
+        }
+        tDays.forEach((td, i) => { levelMap[td] = levels[i]; });
+        return adds;
+      };
+
+      const additions = []; // { lessonIdx, lessonName, targetDay, addNum, finalTotalNum, sampleParsed, fallbackRawStr }
       const distributedItems = [];
       const transfersBySourceId = {};
       const globalDayLoad = {};
-      const pickLeastLoadedSlots = (tDays, count) => {
-        const ranked = tDays
-          .map((td, idx) => ({ idx, td, load: globalDayLoad[td] || 0 }))
-          .sort((a, b) => (a.load !== b.load ? a.load - b.load : a.idx - b.idx));
-        return ranked.slice(0, Math.min(count, ranked.length)).map(r => r.idx);
+      const lessonUnitLevels = {}; // `${lessonIdx}__${uKey}` -> { [dayIdx]: currentLevel }
+
+      const getOrInitLevelMap = (lIdx, uKey, tDays) => {
+        const key = `${lIdx}__${uKey}`;
+        if (!lessonUnitLevels[key]) lessonUnitLevels[key] = {};
+        tDays.forEach(td => {
+          if (lessonUnitLevels[key][td] === undefined) {
+            lessonUnitLevels[key][td] = getExistingLessonAmountOnDay(lIdx, td, uKey);
+          }
+        });
+        return lessonUnitLevels[key];
       };
 
       Object.values(groupedBuckets).forEach(group => {
         const l = group.lessonIdx;
         const targetDays = group.targetDays;
-        const nDays = targetDays.length;
         const aggNumeric = {};
 
         group.items.forEach(it => {
@@ -8198,56 +8292,41 @@
           if (p) {
             const uKey = p.unit.trim().toLowerCase();
             const numClean = Math.round(p.num * 10) / 10;
+            const levelMap = getOrInitLevelMap(l, uKey, targetDays);
+            const stepUnit = (Number.isInteger(numClean) && numClean >= 1) ? 1 : 0.1;
+            const dayAdds = distributeUnitsWaterFill(numClean, targetDays, levelMap, globalDayLoad, stepUnit);
 
-            if (Number.isInteger(numClean) && numClean >= 1) {
-              const base = Math.floor(numClean / nDays);
-              const rem = numClean % nDays;
-              const dayAdds = new Array(nDays).fill(base);
-              if (rem > 0) {
-                const picked = pickLeastLoadedSlots(targetDays, rem);
-                picked.forEach(idx => { dayAdds[idx] += 1; });
+            dayAdds.forEach((addAmt, idx) => {
+              if (addAmt <= 0) return;
+              const tDay = targetDays[idx];
+              itemTransfers.push({ targetDay: tDay, addNum: addAmt, prefix: p.prefix, unit: p.unit, rawText: null });
+              const aggKey = `${tDay}__${uKey}`;
+              if (!aggNumeric[aggKey]) {
+                aggNumeric[aggKey] = {
+                  lessonIdx: l,
+                  lessonName: group.lessonName,
+                  targetDay: tDay,
+                  addNum: 0,
+                  finalTotalNum: levelMap[tDay],
+                  sampleParsed: p,
+                  fallbackRawStr: null
+                };
               }
-
-              dayAdds.forEach((addAmt, idx) => {
-                if (addAmt <= 0) return;
-                const tDay = targetDays[idx];
-                globalDayLoad[tDay] = (globalDayLoad[tDay] || 0) + addAmt;
-                itemTransfers.push({ targetDay: tDay, addNum: addAmt, prefix: p.prefix, unit: p.unit, rawText: null });
-                const aggKey = `${tDay}__${uKey}`;
-                if (!aggNumeric[aggKey]) {
-                  aggNumeric[aggKey] = { lessonIdx: l, lessonName: group.lessonName, targetDay: tDay, addNum: 0, sampleParsed: p, fallbackRawStr: null };
-                }
-                aggNumeric[aggKey].addNum = Math.round((aggNumeric[aggKey].addNum + addAmt) * 10) / 10;
-              });
-            } else {
-              const tenths = Math.max(1, Math.round(numClean * 10));
-              const baseT = Math.floor(tenths / nDays);
-              const remT = tenths % nDays;
-              const dayTenths = new Array(nDays).fill(baseT);
-              if (remT > 0) {
-                const picked = pickLeastLoadedSlots(targetDays, remT);
-                picked.forEach(idx => { dayTenths[idx] += 1; });
-              }
-
-              dayTenths.forEach((tVal, idx) => {
-                if (tVal <= 0) return;
-                const addAmt = Number((tVal / 10).toFixed(1));
-                const tDay = targetDays[idx];
-                globalDayLoad[tDay] = (globalDayLoad[tDay] || 0) + addAmt;
-                itemTransfers.push({ targetDay: tDay, addNum: addAmt, prefix: p.prefix, unit: p.unit, rawText: null });
-                const aggKey = `${tDay}__${uKey}`;
-                if (!aggNumeric[aggKey]) {
-                  aggNumeric[aggKey] = { lessonIdx: l, lessonName: group.lessonName, targetDay: tDay, addNum: 0, sampleParsed: p, fallbackRawStr: null };
-                }
-                aggNumeric[aggKey].addNum = Math.round((aggNumeric[aggKey].addNum + addAmt) * 10) / 10;
-              });
-            }
+              aggNumeric[aggKey].addNum = Math.round((aggNumeric[aggKey].addNum + addAmt) * 10) / 10;
+              aggNumeric[aggKey].finalTotalNum = levelMap[tDay];
+            });
           } else {
-            const pickedIdx = pickLeastLoadedSlots(targetDays, 1)[0] || 0;
-            const tDay = targetDays[pickedIdx];
+            const ranked = targetDays
+              .map((td, idx) => {
+                const raw = (getCellValue(l, td) || "").trim();
+                const hasExisting = (raw && raw !== "-" && raw.toUpperCase() !== "DENEME" && raw.toUpperCase() !== "SINAVI") ? 1 : 0;
+                return { idx, td, hasExisting, load: globalDayLoad[td] || 0 };
+              })
+              .sort((a, b) => (a.hasExisting !== b.hasExisting ? a.hasExisting - b.hasExisting : (a.load !== b.load ? a.load - b.load : a.idx - b.idx)));
+            const tDay = ranked[0].td;
             globalDayLoad[tDay] = (globalDayLoad[tDay] || 0) + 1;
             itemTransfers.push({ targetDay: tDay, addNum: 0, prefix: "", unit: "", rawText: it.missedVal });
-            additions.push({ lessonIdx: l, lessonName: group.lessonName, targetDay: tDay, addNum: 0, sampleParsed: null, fallbackRawStr: it.missedVal });
+            additions.push({ lessonIdx: l, lessonName: group.lessonName, targetDay: tDay, addNum: 0, finalTotalNum: null, sampleParsed: null, fallbackRawStr: it.missedVal });
           }
 
           transfersBySourceId[it.id] = itemTransfers;
@@ -8296,7 +8375,10 @@
       plan.additions.forEach(a => {
         if (!byLesson[a.lessonIdx]) byLesson[a.lessonIdx] = { name: a.lessonName, entries: [] };
         const txt = a.sampleParsed ? formatTaskAmount(a.sampleParsed, a.addNum) : a.fallbackRawStr;
-        byLesson[a.lessonIdx].entries.push(`<b>${shortDays[a.targetDay]}</b>: +${txt}`);
+        const totHint = (a.sampleParsed && typeof a.finalTotalNum === "number" && a.finalTotalNum > a.addNum + 1e-6)
+          ? ` <span style="opacity:.72">(top. ${formatNumClean(a.finalTotalNum)})</span>`
+          : "";
+        byLesson[a.lessonIdx].entries.push(`<b>${shortDays[a.targetDay]}</b>: +${txt}${totHint}`);
       });
 
       const lines = Object.values(byLesson).map(row =>
@@ -8307,7 +8389,7 @@
         : "";
 
       box.innerHTML = `
-        <div style="font-weight:750; color:var(--cyan);">👀 Dağıtım Önizlemesi (Kaydetmeden Önce Kontrol):</div>
+        <div style="font-weight:750; color:var(--cyan);">👀 Dağıtım Önizlemesi (Mevcut Yükü Eşitleyerek):</div>
         ${singleDayWarn}
         ${lines.join("")}
       `;
@@ -9889,11 +9971,16 @@
       });
 
       const carryDayLoad = {};
-      const pickBalancedCarrySlots = (count) => {
-        const ranked = targetDays
-          .map((td, idx) => ({ idx, td, load: carryDayLoad[td] || 0 }))
-          .sort((a, b) => (a.load !== b.load ? a.load - b.load : a.idx - b.idx));
-        return ranked.slice(0, Math.min(count, ranked.length)).map(r => r.idx);
+      const getExistingCarryAmt = (lIdx, dIdx, unitKey) => {
+        const raw = (getCellValue(lIdx, dIdx) || "").trim();
+        if (!raw || raw === "-") return 0;
+        const parts = raw.includes(" + ") ? raw.split(" + ") : [raw];
+        let sum = 0;
+        parts.forEach(pt => {
+          const parsed = parseTaskAmount(pt);
+          if (parsed && parsed.unit.trim().toLowerCase() === unitKey) sum += parsed.num;
+        });
+        return Math.round(sum * 10) / 10;
       };
 
       Object.keys(byLesson).forEach(lStr => {
@@ -9906,7 +9993,7 @@
           const p = parseTaskAmount(it.missedVal);
           if (p) {
             const uKey = p.unit.trim().toLowerCase();
-            if (!unitBuckets[uKey]) unitBuckets[uKey] = { totalNum: 0, sampleParsed: p };
+            if (!unitBuckets[uKey]) unitBuckets[uKey] = { totalNum: 0, sampleParsed: p, uKey };
             unitBuckets[uKey].totalNum = Math.round((unitBuckets[uKey].totalNum + p.num) * 10) / 10;
           } else {
             nonNums.push(it.missedVal);
@@ -9915,42 +10002,39 @@
 
         Object.values(unitBuckets).forEach(b => {
           const nDays = targetDays.length;
-          if (Number.isInteger(b.totalNum) && b.totalNum >= 1) {
-            const base = Math.floor(b.totalNum / nDays);
-            const rem = b.totalNum % nDays;
-            const dayAdds = new Array(nDays).fill(base);
-            if (rem > 0) {
-              pickBalancedCarrySlots(rem).forEach(idx => { dayAdds[idx] += 1; });
-            }
-            targetDays.forEach((td, i) => {
-              const amt = dayAdds[i];
-              if (amt > 0) {
-                carryDayLoad[td] = (carryDayLoad[td] || 0) + amt;
-                addMissedAmountToCell(l, td, amt, b.sampleParsed, null);
+          const stepUnit = (Number.isInteger(b.totalNum) && b.totalNum >= 1) ? 1 : 0.1;
+          const totalSteps = Math.max(1, Math.round(b.totalNum / stepUnit));
+          const levels = targetDays.map(td => getExistingCarryAmt(l, td, b.uKey));
+          const adds = new Array(nDays).fill(0);
+
+          for (let s = 0; s < Math.min(totalSteps, 500); s++) {
+            let bestIdx = 0;
+            for (let i = 1; i < nDays; i++) {
+              const diff = levels[i] - levels[bestIdx];
+              if (diff < -1e-6) bestIdx = i;
+              else if (Math.abs(diff) <= 1e-6 && (carryDayLoad[targetDays[i]] || 0) < (carryDayLoad[targetDays[bestIdx]] || 0) - 1e-6) {
+                bestIdx = i;
               }
-            });
-          } else {
-            const tenths = Math.max(1, Math.round(b.totalNum * 10));
-            const baseT = Math.floor(tenths / nDays);
-            const remT = tenths % nDays;
-            const dayTenths = new Array(nDays).fill(baseT);
-            if (remT > 0) {
-              pickBalancedCarrySlots(remT).forEach(idx => { dayTenths[idx] += 1; });
             }
-            targetDays.forEach((td, i) => {
-              const tv = dayTenths[i];
-              if (tv > 0) {
-                const amt = Number((tv / 10).toFixed(1));
-                carryDayLoad[td] = (carryDayLoad[td] || 0) + amt;
-                addMissedAmountToCell(l, td, amt, b.sampleParsed, null);
-              }
-            });
+            adds[bestIdx] = Math.round((adds[bestIdx] + stepUnit) * 10) / 10;
+            levels[bestIdx] = Math.round((levels[bestIdx] + stepUnit) * 10) / 10;
+            carryDayLoad[targetDays[bestIdx]] = Math.round(((carryDayLoad[targetDays[bestIdx]] || 0) + stepUnit) * 10) / 10;
           }
+
+          targetDays.forEach((td, i) => {
+            if (adds[i] > 0) addMissedAmountToCell(l, td, adds[i], b.sampleParsed, null);
+          });
         });
 
         nonNums.forEach(rawTxt => {
-          const pickedIdx = pickBalancedCarrySlots(1)[0] || 0;
-          const td = targetDays[pickedIdx];
+          const ranked = targetDays
+            .map((td, idx) => {
+              const raw = (getCellValue(l, td) || "").trim();
+              const hasEx = (raw && raw !== "-") ? 1 : 0;
+              return { idx, td, hasEx, load: carryDayLoad[td] || 0 };
+            })
+            .sort((a, b) => (a.hasEx !== b.hasEx ? a.hasEx - b.hasEx : (a.load !== b.load ? a.load - b.load : a.idx - b.idx)));
+          const td = ranked[0].td;
           carryDayLoad[td] = (carryDayLoad[td] || 0) + 1;
           addMissedAmountToCell(l, td, 0, null, rawTxt);
         });
