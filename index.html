@@ -8174,10 +8174,10 @@
           rawDays = getDefaultTargetDaysForActiveDay(activeDay);
         }
 
-        // ALTIN KURAL: Bir dersin eksikleri, o dersin zaten eksik olarak taşınan eski günlerine veya daha önce dağıtılmış günlerine ASLA geri eklenmez!
+        // Kendi kaynak gününe (aynı hamlede taşınan eski gününe) geri ekleme yapma; ancak daha önce dağıtılmış bir güne (ör. haftaya aynı gün) tekrar dağıtıma izin ver
         const forbidden = sourceDaysByLesson[item.lessonIdx] || new Set();
         const uniqueSorted = sortDayIndicesChrono(
-          [...new Set(rawDays)].filter(tDay => tDay !== item.dayIdx && !forbidden.has(tDay) && !distributedMissedMap[`${tDay}_${item.lessonIdx}`])
+          [...new Set(rawDays)].filter(tDay => tDay !== item.dayIdx && !forbidden.has(tDay))
         );
         return uniqueSorted;
       };
@@ -8204,6 +8204,10 @@
       });
 
       const getExistingLessonAmountOnDay = (lIdx, dIdx, unitKey) => {
+        const distInfo = distributedMissedMap[`${dIdx}_${lIdx}`];
+        if (distInfo && distInfo.partState === "full" && !isCellDone(lIdx, dIdx)) {
+          return 0;
+        }
         const raw = (getCellValue(lIdx, dIdx) || "").trim();
         if (!raw || raw === "-") return 0;
         const up = raw.toUpperCase();
@@ -8663,12 +8667,15 @@
       const curVal = (getCellValue(l, targetDay) || "").trim();
       const targetAlreadyDone = isCellDone(l, targetDay);
 
-      // Hedef hücre daha önce dağıtıldı işaretliyse kaldır (artık aktif hedef oldu)
-      if (distributedMissedMap[`${targetDay}_${l}`]) {
+      const prevDist = distributedMissedMap[`${targetDay}_${l}`];
+      const wasFullyDistributedAway = Boolean(prevDist && prevDist.partState === "full" && !targetAlreadyDone);
+
+      // Hedef hücre daha önce dağıtıldı işaretliyse kaldır (artık yeni aktif hedef oldu)
+      if (prevDist) {
         delete distributedMissedMap[`${targetDay}_${l}`];
       }
 
-      if (!curVal || curVal === "-") {
+      if (wasFullyDistributedAway || !curVal || curVal === "-") {
         safeStorage.setItem(`${STORAGE_PREFIX}val_${l}_${targetDay}`, addedText);
         safeStorage.setItem(`${STORAGE_PREFIX}done_${l}_${targetDay}`, "0");
         delete splitTasksMap[`${targetDay}_${l}`];
