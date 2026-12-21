@@ -2043,8 +2043,19 @@
       font-size: .62rem;
       font-weight: 650;
       cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      touch-action: manipulation;
+      transition: transform .12s ease, background .15s ease, border-color .15s ease;
     }
     .dist-preset-btn:hover { background: #262932; color: #fff; }
+    .dist-preset-btn.is-holding {
+      transform: scale(.91);
+      border-color: var(--cyan);
+      background: rgba(131, 203, 216, .22);
+      color: #fff;
+    }
     .dist-days-bar {
       display: flex;
       flex-wrap: wrap;
@@ -3828,7 +3839,7 @@
       <div class="report-header">
         <div>
           <h3>⚡ Hızlı Test & Görev Dağıtıcı</h3>
-          <div style="font-size:.7rem; color:var(--muted); margin-top:2px;">Derslerin test/sayfa sayılarını, adlarını ve konularını seçili günlere tek tıkla dağıtın</div>
+          <div style="font-size:.7rem; color:var(--muted); margin-top:2px;">Derslerin test/sayfa sayılarını günlere dağıtın · Kısayol butonlarına (1 test, 5 Syf, K-1T...) basılı tutup düzenleyebilirsiniz</div>
         </div>
         <div style="display:flex; gap:6px; align-items:center;">
           <button type="button" class="mini-action-btn green-btn" style="padding:6px 11px; font-size:.73rem;" onclick="addLessonInQuickDist()">+ Yeni Ders Ekle</button>
@@ -3855,6 +3866,37 @@
           <button type="button" class="pill-btn" style="min-height:36px; padding:7px 14px;" onclick="closeQuickDistModal()">İptal</button>
           <button type="button" class="pill-btn primary" style="min-height:36px; padding:7px 18px;" onclick="applyQuickDistribution()">⚡ Çizelgeye Dağıt ve Kaydet</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Hızlı Kısayol Butonunu Düzenle (Basılı Tut) -->
+  <div class="report-modal" id="presetChipEditModal" style="z-index:140; background:rgba(0,0,0,.78);" onclick="if(event.target === this) closePresetChipEditModal()">
+    <div class="dist-card" style="width:min(420px, 100%); gap:12px;">
+      <div class="report-header" style="gap:8px;">
+        <div>
+          <h3>✏️ Kısayol Butonunu Düzenle</h3>
+          <div style="font-size:.7rem; color:var(--muted); margin-top:2px;" id="presetEditSubtitle">Hızlı seçim butonunun değerini ve kısa etiketini özelleştirin</div>
+        </div>
+        <button type="button" class="mini-action-btn" onclick="closePresetChipEditModal()">✕</button>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <div style="display:flex; flex-direction:column; gap:4px;">
+          <label for="presetEditValueInp" style="font-size:.69rem; font-weight:750; color:var(--cyan);">Güne Yazılacak Değer:</label>
+          <input type="text" id="presetEditValueInp" class="dist-topic-inp" style="width:100%; padding:9px 11px; font-size:.82rem; color:#fff;" placeholder="Örn: 5 test, 10 sayfa, bikaf, ayt + tyt" onkeydown="if(event.key==='Enter'){event.preventDefault();savePresetChipEdit();}">
+        </div>
+        <div style="display:flex; flex-direction:column; gap:4px;">
+          <label for="presetEditLabelInp" style="font-size:.69rem; font-weight:750; color:var(--muted);">Buton Kısa Etiketi (opsiyonel):</label>
+          <input type="text" id="presetEditLabelInp" class="dist-topic-inp" style="width:100%; padding:8px 11px; font-size:.78rem; color:#e5e7eb;" placeholder="Boş bırakırsan üstteki değer yazılır (Örn: 5 Syf)" onkeydown="if(event.key==='Enter'){event.preventDefault();savePresetChipEdit();}">
+        </div>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:7px; margin-top:2px;">
+        <button type="button" class="pill-btn primary" style="min-height:38px; width:100%; font-size:.8rem;" onclick="savePresetChipEdit()">💾 Kaydet</button>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+          <button type="button" class="mini-action-btn green-btn" style="padding:7px 8px; font-size:.7rem;" onclick="addNewPresetChipFromModal()">➕ Yeni Buton Ekle</button>
+          <button type="button" id="presetEditDeleteBtn" class="mini-action-btn danger" style="padding:7px 8px; font-size:.7rem;" onclick="deleteCurrentPresetChip()">🗑️ Bu Butonu Sil</button>
+        </div>
+        <button type="button" class="mini-action-btn" style="width:100%; padding:6px 8px; font-size:.68rem; color:var(--muted);" onclick="resetQuickDistPresetsToDefault()">↩ Tüm Kısayolları Varsayılana Döndür</button>
       </div>
     </div>
   </div>
@@ -8278,12 +8320,155 @@
       return parts.join(" · ");
     }
 
+    const QUICK_DIST_PRESETS_KEY = "lg_quick_dist_presets_v1";
+    const DEFAULT_QUICK_DIST_PRESETS = [
+      { label: "1 test", value: "1 test" },
+      { label: "2 test", value: "2 test" },
+      { label: "3 test", value: "3 test" },
+      { label: "4 test", value: "4 test" },
+      { label: "5 Syf", value: "Fas-5 sayfa" },
+      { label: "K-1T", value: "Konu-1 test" }
+    ];
+
+    function loadQuickDistPresets() {
+      try {
+        const raw = JSON.parse(safeStorage.getItem(QUICK_DIST_PRESETS_KEY) || "null");
+        if (Array.isArray(raw) && raw.length > 0) {
+          const cleaned = raw
+            .map(item => {
+              if (typeof item === "string") {
+                const v = item.trim();
+                return v ? { label: v, value: v } : null;
+              }
+              if (item && typeof item === "object") {
+                const v = String(item.value || "").trim();
+                const l = String(item.label || "").trim() || v;
+                return v ? { label: l, value: v } : null;
+              }
+              return null;
+            })
+            .filter(Boolean);
+          if (cleaned.length > 0) return cleaned;
+        }
+      } catch (e) {}
+      return DEFAULT_QUICK_DIST_PRESETS.map(p => ({ ...p }));
+    }
+
+    function saveQuickDistPresets(list) {
+      if (!Array.isArray(list) || list.length === 0) return;
+      safeStorage.setItem(QUICK_DIST_PRESETS_KEY, JSON.stringify(list));
+    }
+
+    let editingPresetContext = null;
+
+    function rerenderQuickDistKeepingScroll() {
+      const listEl = document.getElementById("quickDistList");
+      const prevTop = listEl ? listEl.scrollTop : 0;
+      renderQuickDistList();
+      if (listEl) listEl.scrollTop = prevTop;
+    }
+
+    function openPresetChipEditModal(presetIdx, rowIndex) {
+      const presets = loadQuickDistPresets();
+      const target = presets[presetIdx];
+      if (!target) return;
+      editingPresetContext = { presetIdx, rowIndex };
+      const modal = document.getElementById("presetChipEditModal");
+      const valInp = document.getElementById("presetEditValueInp");
+      const lblInp = document.getElementById("presetEditLabelInp");
+      const delBtn = document.getElementById("presetEditDeleteBtn");
+      const subEl = document.getElementById("presetEditSubtitle");
+      if (!modal || !valInp || !lblInp) return;
+
+      valInp.value = target.value || "";
+      lblInp.value = (target.label && target.label !== target.value) ? target.label : "";
+      if (subEl) {
+        subEl.textContent = `"${target.label}" kısayolu düzenleniyor (tüm derslerde güncellenir)`;
+      }
+      if (delBtn) {
+        delBtn.disabled = presets.length <= 1;
+        delBtn.style.opacity = presets.length <= 1 ? "0.4" : "1";
+      }
+      modal.classList.add("open");
+      setTimeout(() => {
+        valInp.focus();
+        valInp.select();
+      }, 60);
+    }
+
+    function closePresetChipEditModal() {
+      const modal = document.getElementById("presetChipEditModal");
+      if (modal) modal.classList.remove("open");
+      editingPresetContext = null;
+    }
+
+    function savePresetChipEdit() {
+      if (!editingPresetContext) return;
+      const valInp = document.getElementById("presetEditValueInp");
+      const lblInp = document.getElementById("presetEditLabelInp");
+      const newVal = (valInp ? valInp.value : "").trim();
+      if (!newVal) {
+        if (valInp) valInp.focus();
+        return;
+      }
+      const newLbl = (lblInp ? lblInp.value : "").trim() || newVal;
+      const presets = loadQuickDistPresets();
+      const { presetIdx, rowIndex } = editingPresetContext;
+      if (!presets[presetIdx]) return;
+      presets[presetIdx] = { label: newLbl, value: newVal };
+      saveQuickDistPresets(presets);
+      if (typeof rowIndex === "number" && distDraftState[rowIndex]) {
+        distDraftState[rowIndex].amountStr = newVal;
+      }
+      closePresetChipEditModal();
+      rerenderQuickDistKeepingScroll();
+      showSaveNote(`✏️ Kısayol güncellendi: ${newLbl} ✓`);
+    }
+
+    function addNewPresetChipFromModal() {
+      const valInp = document.getElementById("presetEditValueInp");
+      const lblInp = document.getElementById("presetEditLabelInp");
+      const newVal = (valInp ? valInp.value : "").trim();
+      if (!newVal) {
+        if (valInp) valInp.focus();
+        return;
+      }
+      const newLbl = (lblInp ? lblInp.value : "").trim() || newVal;
+      const presets = loadQuickDistPresets();
+      presets.push({ label: newLbl, value: newVal });
+      saveQuickDistPresets(presets);
+      if (editingPresetContext && typeof editingPresetContext.rowIndex === "number" && distDraftState[editingPresetContext.rowIndex]) {
+        distDraftState[editingPresetContext.rowIndex].amountStr = newVal;
+      }
+      closePresetChipEditModal();
+      rerenderQuickDistKeepingScroll();
+      showSaveNote(`➕ Yeni kısayol eklendi: ${newLbl} ✓`);
+    }
+
+    function deleteCurrentPresetChip() {
+      if (!editingPresetContext) return;
+      const presets = loadQuickDistPresets();
+      if (presets.length <= 1) return;
+      const removed = presets.splice(editingPresetContext.presetIdx, 1)[0];
+      saveQuickDistPresets(presets);
+      closePresetChipEditModal();
+      rerenderQuickDistKeepingScroll();
+      showSaveNote(`🗑️ "${removed ? removed.label : "Kısayol"}" silindi`);
+    }
+
+    function resetQuickDistPresetsToDefault() {
+      saveQuickDistPresets(DEFAULT_QUICK_DIST_PRESETS.map(p => ({ ...p })));
+      closePresetChipEditModal();
+      rerenderQuickDistKeepingScroll();
+      showSaveNote("↩ Kısayollar varsayılana döndürüldü ✓");
+    }
+
     function renderQuickDistList() {
       const container = document.getElementById("quickDistList");
       if (!container) return;
       container.innerHTML = "";
       const shortDays = typeof getActiveWeekShortDays === "function" ? getActiveWeekShortDays() : ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
-      const presets = ["1 test", "2 test", "3 test", "4 test", "Fas-5 sayfa", "Konu-1 test"];
+      const presets = loadQuickDistPresets();
 
       distDraftState.forEach((rowState, rowIndex) => {
         if (!Array.isArray(rowState.dayVals) || rowState.dayVals.length !== 7) {
@@ -8367,7 +8552,7 @@
             hintSpan.textContent = `🎯 Sadece ${shortDays[rowState.focusedDayIdx]} seçili · Yukarıdan sayı seçerseniz yalnızca ${shortDays[rowState.focusedDayIdx]} değişir`;
           } else {
             hintSpan.style.color = "var(--muted)";
-            hintSpan.textContent = `💡 Yukarıdan miktar seçip (şu an: ${rowState.amountStr || "2 test"}) istediğiniz güne tıklayın; diğer günler değişmez`;
+            hintSpan.textContent = `💡 Miktar seçip güne tıkla (şu an: ${rowState.amountStr || "2 test"}) · Kısayolları düzenlemek için basılı tut`;
           }
         };
 
@@ -8378,17 +8563,74 @@
 
         qtyGroup.appendChild(qtyInp);
 
-        presets.forEach(pr => {
+        presets.forEach((prObj, presetIdx) => {
+          const prVal = prObj.value;
+          const prLbl = prObj.label || prVal;
           const pBtn = document.createElement("button");
           pBtn.type = "button";
           pBtn.className = "dist-preset-btn";
-          pBtn.textContent = pr.replace("Fas-5 sayfa", "5 Syf").replace("Konu-1 test", "K-1T");
-          pBtn.title = `Eklenecek miktarı "${pr}" olarak seç (hiçbir günü değiştirmez)`;
-          presetBtnEls.push({ btn: pBtn, val: pr });
-          pBtn.addEventListener("click", () => {
+          pBtn.textContent = prLbl;
+          pBtn.title = `Seç: "${prVal}" · Düzenlemek için basılı tutun`;
+          presetBtnEls.push({ btn: pBtn, val: prVal });
+
+          let holdTimer = null;
+          let holdStartX = 0;
+          let holdStartY = 0;
+          let longPressFired = false;
+
+          const clearHold = () => {
+            if (holdTimer) {
+              clearTimeout(holdTimer);
+              holdTimer = null;
+            }
+            pBtn.classList.remove("is-holding");
+          };
+
+          pBtn.addEventListener("pointerdown", (ev) => {
+            if (ev.button !== undefined && ev.button !== 0) return;
+            longPressFired = false;
+            holdStartX = ev.clientX || 0;
+            holdStartY = ev.clientY || 0;
+            pBtn.classList.add("is-holding");
+            holdTimer = setTimeout(() => {
+              holdTimer = null;
+              longPressFired = true;
+              pBtn.classList.remove("is-holding");
+              try {
+                if (navigator.vibrate) navigator.vibrate(25);
+              } catch (e) {}
+              openPresetChipEditModal(presetIdx, rowIndex);
+            }, 420);
+          });
+
+          pBtn.addEventListener("pointermove", (ev) => {
+            if (!holdTimer) return;
+            const dx = Math.abs((ev.clientX || 0) - holdStartX);
+            const dy = Math.abs((ev.clientY || 0) - holdStartY);
+            if (dx > 12 || dy > 12) clearHold();
+          });
+
+          pBtn.addEventListener("pointerup", clearHold);
+          pBtn.addEventListener("pointercancel", clearHold);
+          pBtn.addEventListener("pointerleave", clearHold);
+
+          pBtn.addEventListener("contextmenu", (ev) => {
+            ev.preventDefault();
+            clearHold();
+            longPressFired = true;
+            openPresetChipEditModal(presetIdx, rowIndex);
+          });
+
+          pBtn.addEventListener("click", (ev) => {
+            if (longPressFired) {
+              longPressFired = false;
+              ev.preventDefault();
+              ev.stopPropagation();
+              return;
+            }
             // Sadece eklenecek miktarı seçer; haftadaki hiçbir günü kendiliğinden değiştirmez!
-            rowState.amountStr = pr;
-            qtyInp.value = pr;
+            rowState.amountStr = prVal;
+            qtyInp.value = prVal;
             rowState.focusedDayIdx = null;
             refreshRowCellsUI();
           });
