@@ -2612,6 +2612,25 @@
     body[data-theme="arcticfrost"] .cell-split-new.part-done {
       background: rgba(16, 185, 129, 0.16);
     }
+    .editable-td.cell-split-distributed.dist-resolved {
+      box-shadow: inset 0 0 0 1px rgba(112, 223, 173, 0.35);
+    }
+    .cell-split-old.dist-resolved {
+      background: rgba(112, 223, 173, 0.14);
+      border-right-color: rgba(112, 223, 173, 0.32);
+      color: var(--green);
+      font-style: normal;
+      text-decoration: line-through;
+      opacity: .9;
+    }
+    body[data-theme="arcticfrost"] .editable-td.cell-split-distributed.dist-resolved {
+      box-shadow: inset 0 0 0 1px rgba(16, 185, 129, 0.35);
+    }
+    body[data-theme="arcticfrost"] .cell-split-old.dist-resolved {
+      background: rgba(16, 185, 129, 0.14);
+      border-right-color: rgba(16, 185, 129, 0.32);
+      color: #047857;
+    }
     .missed-preview-box {
       padding: 9px 11px;
       border-radius: 11px;
@@ -4669,6 +4688,65 @@
       safeStorage.setItem("lg_distributed_missed_map", JSON.stringify(distributedMissedMap));
     }
 
+    function getDistributedTargetDaysForInfo(distInfo, excludeDay = -1) {
+      if (!distInfo) return [];
+      const set = new Set();
+      if (Array.isArray(distInfo.transfers) && distInfo.transfers.length > 0) {
+        distInfo.transfers.forEach(tr => {
+          if (typeof tr.targetDay === "number" && tr.targetDay !== excludeDay) set.add(tr.targetDay);
+        });
+      }
+      if (set.size === 0 && Array.isArray(distInfo.targetDays)) {
+        distInfo.targetDays.forEach(td => {
+          if (typeof td === "number" && td !== excludeDay) set.add(td);
+        });
+      }
+      return [...set];
+    }
+
+    function isTargetDayResolvedForDist(lessonIdx, targetDayIdx, visited = new Set()) {
+      const tKey = `${targetDayIdx}_${lessonIdx}`;
+      if (visited.has(tKey)) return false;
+      visited.add(tKey);
+      if (typeof isCellDone === "function" && isCellDone(lessonIdx, targetDayIdx)) return true;
+      const tDist = distributedMissedMap[tKey];
+      const tSp = splitTasksMap[tKey];
+      if (tDist && tDist.partState === "first_only" && tSp) {
+        return Boolean(tSp.remDone);
+      }
+      if (tDist && (!tDist.partState || tDist.partState === "full")) {
+        return isDistributedSourceCompleted(lessonIdx, targetDayIdx, tDist, visited);
+      }
+      return false;
+    }
+
+    function isDistributedSourceCompleted(lessonIdx, sourceDayIdx, distInfo, visited = new Set()) {
+      const info = distInfo || distributedMissedMap[`${sourceDayIdx}_${lessonIdx}`];
+      if (!info) return false;
+      const sKey = `${sourceDayIdx}_${lessonIdx}`;
+      if (visited.has(sKey)) return false;
+      visited.add(sKey);
+      const targets = getDistributedTargetDaysForInfo(info, sourceDayIdx);
+      if (targets.length === 0) return false;
+      return targets.every(td => isTargetDayResolvedForDist(lessonIdx, td, new Set(visited)));
+    }
+
+    function getResolvedDistSourceDaysForLesson(lessonIdx, targetDayIdx) {
+      const resolved = [];
+      Object.keys(distributedMissedMap || {}).forEach(k => {
+        const parts = k.split("_");
+        const srcDay = Number(parts[0]);
+        const lIdx = Number(parts[1]);
+        if (lIdx !== lessonIdx || srcDay === targetDayIdx || Number.isNaN(srcDay)) return;
+        const info = distributedMissedMap[k];
+        const targets = getDistributedTargetDaysForInfo(info, srcDay);
+        if (targets.includes(targetDayIdx) && isDistributedSourceCompleted(lessonIdx, srcDay, info)) {
+          resolved.push(srcDay);
+        }
+      });
+      return resolved;
+    }
+
     // Metinden sayı ve birim çıkarır (Örn: "2 test" -> { num: 2, unit: "test", prefix: "" }, "Fas-5 sayfa" -> { num: 5, unit: "sayfa", prefix: "Fas-" })
     function parseTaskAmount(rawStr) {
       const s = (rawStr || "").trim();
@@ -6023,7 +6101,8 @@
     }
 
     function setCellDone(l, d, done, scheduledStart, scheduledEnd) {
-      if (done && distributedMissedMap[`${d}_${l}`] && typeof subtractDistributedTransfers === "function") {
+      const srcDist = distributedMissedMap[`${d}_${l}`];
+      if (done && srcDist && !isDistributedSourceCompleted(l, d, srcDist) && typeof subtractDistributedTransfers === "function") {
         subtractDistributedTransfers(l, d, { syncDom: false });
       }
       safeStorage.setItem(`${STORAGE_PREFIX}done_${l}_${d}`, done ? "1" : "0");
@@ -6040,6 +6119,14 @@
       buildDailySessions();
       updateScheduleEngine(true);
       if (typeof saveCurrentWeekToStore === "function") saveCurrentWeekToStore();
+      if (done && typeof getResolvedDistSourceDaysForLesson === "function") {
+        const resolvedSrc = getResolvedDistSourceDaysForLesson(l, d);
+        if (resolvedSrc.length > 0) {
+          const shortDays = typeof getActiveWeekShortDays === "function" ? getActiveWeekShortDays() : ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
+          const rLabels = resolvedSrc.map(sd => shortDays[sd]).join(", ");
+          showSaveNote(`✓ Görev onaylandı · ${rLabels} eksiği tamamlandı!`);
+        }
+      }
     }
 
     function showSaveNote(msg = "Kaydedildi ✓") {
@@ -6152,25 +6239,31 @@
           const done = isCellDone(lessonIndex, dayIndex);
           const distInfo = distributedMissedMap[cellKey];
           const splitInfo = splitTasksMap[cellKey];
+          const distResolved = Boolean(distInfo && !done && isDistributedSourceCompleted(lessonIndex, dayIndex, distInfo));
           const isSplitDist = Boolean(distInfo && distInfo.partState === "first_only" && splitInfo && !done);
-          const isDistributed = Boolean(distInfo && !done && !isSplitDist);
+          const isDistributed = Boolean(distInfo && !done && !isSplitDist && !distResolved);
+          const showAsDone = Boolean(done || distResolved);
 
           if (isSplitDist) {
             const remDone = Boolean(splitInfo.remDone);
-            td.className = "editable-td cell-split-distributed";
-            td.title = `Sol: ↪ ${distInfo.targetLabels || "diğer günlere"} dağıtılan eski (${splitInfo.firstVal}) · Sağ: Yeni aktif görev (${splitInfo.remVal})`;
+            td.className = "editable-td cell-split-distributed" + (distResolved ? " dist-resolved" : "");
+            td.title = distResolved
+              ? `Sol: ✓ Eksik tamamlandı (${distInfo.targetLabels || "hedef günde"} çözüldü) · Sağ: Yeni aktif görev (${splitInfo.remVal})`
+              : `Sol: ↪ ${distInfo.targetLabels || "diğer günlere"} dağıtılan eski (${splitInfo.firstVal}) · Sağ: Yeni aktif görev (${splitInfo.remVal})`;
 
             const splitWrap = document.createElement("div");
             splitWrap.className = "cell-split-wrap";
 
             const oldBox = document.createElement("div");
-            oldBox.className = "cell-split-old";
-            oldBox.title = `↪ ${distInfo.targetLabels || "diğer günlere"} dağıtıldı (${splitInfo.firstVal})`;
+            oldBox.className = "cell-split-old" + (distResolved ? " dist-resolved" : "");
+            oldBox.title = distResolved
+              ? `✓ Eksik tamamlandı (${distInfo.targetLabels || "hedef günde"} çözüldü)`
+              : `↪ ${distInfo.targetLabels || "diğer günlere"} dağıtıldı (${splitInfo.firstVal})`;
             const oldTxt = document.createElement("span");
             oldTxt.textContent = splitInfo.firstVal;
             const oldTag = document.createElement("span");
             oldTag.className = "cell-split-old-tag";
-            oldTag.textContent = "↪";
+            oldTag.textContent = distResolved ? "✓" : "↪";
             oldBox.append(oldTxt, oldTag);
 
             const newBox = document.createElement("div");
@@ -6227,6 +6320,15 @@
               e.stopPropagation();
               const nextRemDone = !Boolean(splitTasksMap[cellKey] && splitTasksMap[cellKey].remDone);
               setTaskPartDone(lessonIndex, dayIndex, "rem", nextRemDone, "09:00", "11:00");
+              if (nextRemDone) {
+                const resolvedSrc = getResolvedDistSourceDaysForLesson(lessonIndex, dayIndex);
+                if (resolvedSrc.length > 0) {
+                  const shortDays = typeof getActiveWeekShortDays === "function" ? getActiveWeekShortDays() : ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
+                  const rLabels = resolvedSrc.map(sd => shortDays[sd]).join(", ");
+                  showSaveNote(`✓ Görev onaylandı · ${rLabels} eksiği tamamlandı!`);
+                  return;
+                }
+              }
               showSaveNote(nextRemDone ? "Yeni görev onaylandı ✓" : "Onay kaldırıldı");
             });
 
@@ -6237,8 +6339,10 @@
             continue;
           }
 
-          td.className = "editable-td" + (done ? " cell-done" : "") + (isDistributed ? " cell-distributed" : "");
-          if (isDistributed) {
+          td.className = "editable-td" + (showAsDone ? " cell-done" : "") + (isDistributed ? " cell-distributed" : "");
+          if (distResolved) {
+            td.title = `✓ Eksik tamamlandı (${distInfo.targetLabels || "hedef günde"} çözüldü · ${distInfo.movedVal || ""})`;
+          } else if (isDistributed) {
             td.title = `↪ ${distInfo.targetLabels || "sonraki günlere"} dağıtıldı (${distInfo.movedVal || ""}) · Onaylar veya silerseniz dağıtılan günlerden geri düşülür`;
           }
 
@@ -6250,17 +6354,21 @@
           input.className = "editable-input";
           input.value = getCellValue(lessonIndex, dayIndex);
           input.disabled = isTableLocked;
-          if (isDistributed) {
+          if (distResolved) {
+            input.title = `✓ Eksik tamamlandı (${distInfo.targetLabels || "hedef günde"} çözüldü)`;
+          } else if (isDistributed) {
             input.title = `↪ ${distInfo.targetLabels || "sonraki günlere"} dağıtıldı`;
           }
 
           const checkBtn = document.createElement("button");
           checkBtn.type = "button";
-          checkBtn.className = "cell-check" + (done ? " checked" : "");
-          checkBtn.textContent = done ? "✓" : (isDistributed ? "↪" : "");
-          checkBtn.title = isDistributed
-            ? `↪ ${distInfo.targetLabels || "sonraki günlere"} dağıtıldı (Tıklarsanız onaylanır ve dağıtılan günlerden otomatik geri düşülür)`
-            : (done ? "Onayı kaldır" : "Görevi onayla");
+          checkBtn.className = "cell-check" + (showAsDone ? " checked" : "");
+          checkBtn.textContent = showAsDone ? "✓" : (isDistributed ? "↪" : "");
+          checkBtn.title = distResolved
+            ? `✓ Eksik hedef günde (${distInfo.targetLabels || "hedef gün"}) çözüldüğü için tamamlandı`
+            : (isDistributed
+              ? `↪ ${distInfo.targetLabels || "sonraki günlere"} dağıtıldı (Tıklarsanız onaylanır ve dağıtılan günlerden otomatik geri düşülür)`
+              : (done ? "Onayı kaldır" : "Görevi onayla"));
 
           input.dataset.origVal = input.value;
           input.addEventListener("focus", () => {
@@ -6269,8 +6377,14 @@
           input.addEventListener("input", () => {
             if (isTableLocked) return;
             let revertedTargetDays = [];
-            if (distributedMissedMap[`${dayIndex}_${lessonIndex}`] && typeof subtractDistributedTransfers === "function") {
-              revertedTargetDays = subtractDistributedTransfers(lessonIndex, dayIndex, { syncDom: true });
+            const curDist = distributedMissedMap[`${dayIndex}_${lessonIndex}`];
+            if (curDist) {
+              if (isDistributedSourceCompleted(lessonIndex, dayIndex, curDist)) {
+                delete distributedMissedMap[`${dayIndex}_${lessonIndex}`];
+                saveDistributedMissedMap();
+              } else if (typeof subtractDistributedTransfers === "function") {
+                revertedTargetDays = subtractDistributedTransfers(lessonIndex, dayIndex, { syncDom: true });
+              }
               td.classList.remove("cell-distributed");
               td.title = "";
               input.title = "";
@@ -6304,8 +6418,13 @@
           checkBtn.addEventListener("click", (e) => {
             e.stopPropagation();
             const currentlyDone = isCellDone(lessonIndex, dayIndex);
+            const curDist = distributedMissedMap[`${dayIndex}_${lessonIndex}`];
+            if (!currentlyDone && curDist && isDistributedSourceCompleted(lessonIndex, dayIndex, curDist)) {
+              showSaveNote(`✓ Bu eksik zaten (${curDist.targetLabels || "hedef günde"}) çözüldü`);
+              return;
+            }
             let revertedTargetDays = [];
-            if (distributedMissedMap[`${dayIndex}_${lessonIndex}`] && typeof subtractDistributedTransfers === "function") {
+            if (curDist && typeof subtractDistributedTransfers === "function") {
               revertedTargetDays = subtractDistributedTransfers(lessonIndex, dayIndex, { syncDom: false });
             }
             setCellDone(lessonIndex, dayIndex, !currentlyDone, "09:00", "11:00");
@@ -6313,8 +6432,17 @@
               const shortDays = typeof getActiveWeekShortDays === "function" ? getActiveWeekShortDays() : ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
               const labels = revertedTargetDays.map(tdIdx => shortDays[tdIdx]).join(", ");
               showSaveNote(`✓ Onaylandı · Dağıtılan günlerden (${labels}) testler otomatik geri düşüldü`);
+            } else if (!currentlyDone) {
+              const resolvedSrc = getResolvedDistSourceDaysForLesson(lessonIndex, dayIndex);
+              if (resolvedSrc.length > 0) {
+                const shortDays = typeof getActiveWeekShortDays === "function" ? getActiveWeekShortDays() : ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
+                const rLabels = resolvedSrc.map(sd => shortDays[sd]).join(", ");
+                showSaveNote(`✓ Görev onaylandı · ${rLabels} eksiği tamamlandı!`);
+              } else {
+                showSaveNote("Görev onaylandı ✓");
+              }
             } else {
-              showSaveNote(!currentlyDone ? "Görev onaylandı ✓" : "Onay kaldırıldı");
+              showSaveNote("Onay kaldırıldı");
             }
           });
 
@@ -9558,7 +9686,10 @@
 
       listEl.innerHTML = "";
       if (missed.length === 0) {
-        const distCount = Object.keys(distributedMissedMap || {}).length;
+        const distCount = Object.keys(distributedMissedMap || {}).filter(k => {
+          const [sd, li] = k.split("_").map(Number);
+          return !isDistributedSourceCompleted(li, sd, distributedMissedMap[k]);
+        }).length;
         listEl.innerHTML = `<div style="padding:16px 12px; text-align:center; color:var(--green); font-size:.8rem; font-weight:650; background:rgba(112,214,164,.08); border:1px solid rgba(112,214,164,.25); border-radius:11px;">🎉 Önceki günlerde dağıtılmamış eksik görev yok.${distCount > 0 ? `<div style="margin-top:6px; font-size:.7rem; color:#ffbe8f;">(${distCount} eski görev çizelgede turuncu/mor vurgulu olarak dağıtıldı. Onaylarsanız veya silerseniz dağıtılan günlerden otomatik geri düşülür.)</div>` : ""}</div>`;
       } else {
         missed.forEach(item => {
@@ -9969,9 +10100,15 @@
 
       const inp = td.querySelector(".editable-input");
       const chk = td.querySelector(".cell-check");
+      const distResolved = Boolean(distInfo && !newDone && isDistributedSourceCompleted(l, targetDay, distInfo));
       if (isSplitDist) {
         if (inp && document.activeElement !== inp) inp.value = splitInfo.remVal || "";
         const remDone = Boolean(splitInfo.remDone);
+        td.classList.toggle("dist-resolved", distResolved);
+        const oldBox = td.querySelector(".cell-split-old");
+        const oldTag = td.querySelector(".cell-split-old-tag");
+        if (oldBox) oldBox.classList.toggle("dist-resolved", distResolved);
+        if (oldTag) oldTag.textContent = distResolved ? "✓" : "↪";
         const newBox = td.querySelector(".cell-split-new");
         if (newBox) newBox.classList.toggle("part-done", remDone);
         if (chk) {
@@ -9982,15 +10119,16 @@
       }
 
       const newVal = getCellValue(l, targetDay);
-      const stillDist = Boolean(distInfo && !newDone);
+      const stillDist = Boolean(distInfo && !newDone && !distResolved);
+      const showAsDone = Boolean(newDone || distResolved);
       if (inp && document.activeElement !== inp) {
         inp.value = newVal;
       }
-      td.classList.toggle("cell-done", newDone);
+      td.classList.toggle("cell-done", showAsDone);
       td.classList.toggle("cell-distributed", stillDist);
       if (chk) {
-        chk.classList.toggle("checked", newDone);
-        chk.textContent = newDone ? "✓" : (stillDist ? "↪" : "");
+        chk.classList.toggle("checked", showAsDone);
+        chk.textContent = showAsDone ? "✓" : (stillDist ? "↪" : "");
       }
     }
 
