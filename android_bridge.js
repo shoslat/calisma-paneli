@@ -138,11 +138,49 @@
     return { label, endWallMs };
   }
 
+  let lastSyncedScheduleJson = "";
+  function syncTodayScheduleToNative() {
+    if (!window.AndroidApp || typeof window.AndroidApp.syncTodaySchedule !== "function") return;
+    try {
+      if (typeof dynamicSchedule === "undefined" || !Array.isArray(dynamicSchedule) || dynamicSchedule.length === 0) return;
+      const now = new Date();
+      const y = now.getFullYear(), mo = now.getMonth(), da = now.getDate();
+      const slots = [];
+      for (let i = 0; i < dynamicSchedule.length; i++) {
+        const it = dynamicSchedule[i];
+        const sM = it.startM ?? (typeof timeToMinutes === "function" ? timeToMinutes(it.start) : -1);
+        const eM = it.endM ?? (typeof timeToMinutes === "function" ? timeToMinutes(it.end) : -1);
+        if (sM < 0 || eM <= sM) continue;
+        const startMs = new Date(y, mo, da, Math.floor(sM / 60), sM % 60, 0, 0).getTime();
+        const endMs = new Date(y, mo, da, Math.floor(eM / 60), eM % 60, 0, 0).getTime();
+        slots.push({
+          startMs,
+          endMs,
+          type: it.type || "oturum",
+          name: it.name || ""
+        });
+      }
+      if (slots.length === 0) return;
+      const json = JSON.stringify(slots);
+      if (json !== lastSyncedScheduleJson) {
+        lastSyncedScheduleJson = json;
+        window.AndroidApp.syncTodaySchedule(json);
+      }
+    } catch (e) {}
+  }
+
+  setTimeout(syncTodayScheduleToNative, 800);
+  setInterval(syncTodayScheduleToNative, 15000);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) syncTodayScheduleToNative();
+  });
+
   let suppressCloudPush = false;
   window.__yksCloudSyncConnected = false;
   window.__yksCloudRemoteMeta = null;
 
   function syncStopwatchToNative() {
+    syncTodayScheduleToNative();
     if (!window.AndroidApp || typeof window.AndroidApp.syncStopwatchState !== "function") return;
     try {
       const curSec = typeof swSec !== "undefined" ? (Number(swSec) || 0) : 0;
