@@ -7199,11 +7199,6 @@
         const currentType = dynamicSchedule[activeIndex].type;
         if (currentType !== lastActiveType) {
           manualPhaseOverride = null;
-          if (lastActiveType === "oturum" && (currentType === "mola" || currentType === "ders_araligi")) {
-            if (swInt) stopSw();
-          } else if ((lastActiveType === "mola" || lastActiveType === "ders_araligi") && currentType === "oturum") {
-            if (!swInt) startSw();
-          }
           lastActiveType = currentType;
         }
       }
