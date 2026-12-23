@@ -4251,20 +4251,20 @@
     .bento-music-top {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 12px;
       min-width: 0;
     }
     .bento-music-art {
-      width: 44px;
-      height: 44px;
-      border-radius: 11px;
+      width: 58px;
+      height: 58px;
+      border-radius: 14px;
       background: #1d2029;
-      border: 1px solid rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.14);
       flex-shrink: 0;
       overflow: hidden;
       display: grid;
       place-items: center;
-      font-size: 1.15rem;
+      font-size: 1.4rem;
     }
     .bento-music-art img {
       width: 100%;
@@ -4277,43 +4277,46 @@
       min-width: 0;
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      gap: 3px;
     }
     .bento-music-title {
-      font-size: .8rem;
-      font-weight: 750;
+      font-size: 1.06rem;
+      font-weight: 800;
+      letter-spacing: -0.015em;
+      line-height: 1.2;
       color: #ffffff;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
     .bento-music-artist {
-      font-size: .68rem;
-      color: #9ba1b2;
+      font-size: .84rem;
+      font-weight: 600;
+      color: #b8becf;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
     .bento-music-device {
       flex-shrink: 0;
-      padding: 4px 9px;
+      padding: 5px 11px;
       border-radius: 999px;
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      color: #e4e8f2;
-      font-size: .64rem;
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #e8ecf6;
+      font-size: .72rem;
       font-weight: 700;
       cursor: pointer;
-      max-width: 108px;
+      max-width: 124px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
     .bento-music-prog-track {
       width: 100%;
-      height: 3.5px;
+      height: 4.5px;
       border-radius: 999px;
-      background: rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.15);
       overflow: hidden;
     }
     .bento-music-prog-fill {
@@ -4332,17 +4335,17 @@
     .bento-music-ctr-mid {
       display: flex;
       align-items: center;
-      gap: 16px;
+      gap: 18px;
       margin: 0 auto;
     }
     .bento-mbtn {
-      width: 32px;
-      height: 32px;
+      width: 36px;
+      height: 36px;
       border-radius: 999px;
       border: 0;
       background: transparent;
       color: #f4f5f8;
-      font-size: 1rem;
+      font-size: 1.15rem;
       cursor: pointer;
       display: inline-grid;
       place-items: center;
@@ -4352,11 +4355,11 @@
     .bento-mbtn:hover { background: rgba(255, 255, 255, 0.08); }
     .bento-mbtn:active { transform: scale(.88); }
     .bento-mbtn.play {
-      width: 38px;
-      height: 38px;
+      width: 44px;
+      height: 44px;
       background: #ffffff;
       color: #0b0c10;
-      font-size: .95rem;
+      font-size: 1.08rem;
     }
     .bento-mbtn.liked { color: #7df2a6; }
 
@@ -13007,6 +13010,10 @@
       togglePanel("settingsPanel");
     }
 
+    let bentoCachedTrackKey = "";
+    let bentoCachedArtUrl = "";
+    let bentoLastAppliedArtSig = "";
+
     function applyBentoMediaState(st) {
       if (!st || typeof st !== "object") return;
       bentoMediaState = st;
@@ -13022,44 +13029,72 @@
       const likeBtn = document.getElementById("bentoMusicLikeBtn");
 
       const hasTrack = Boolean(st.hasSession && st.title);
-      if (titleEl) titleEl.textContent = hasTrack ? st.title : "Müzik Hazır";
-      if (artistEl) artistEl.textContent = hasTrack ? (st.artist || "Spotify") : (st.spotifyApiConnected ? "Spotify bağlı · Parça başlatın" : "Spotify veya medya başlatın");
+      const trackKey = hasTrack ? `${String(st.title || "").trim()}|${String(st.artist || "").trim()}` : "";
+      if (titleEl) setTextIfChanged(titleEl, hasTrack ? st.title : "Müzik Hazır");
+      if (artistEl) setTextIfChanged(artistEl, hasTrack ? (st.artist || "Spotify") : (st.spotifyApiConnected ? "Spotify bağlı · Parça başlatın" : "Spotify veya medya başlatın"));
 
-      const hasArt = Boolean(st.artDataUrl && st.artDataUrl.startsWith("data:image/"));
-      if (artEl) {
-        if (hasArt) {
-          const curImg = artEl.querySelector("img");
-          if (!curImg || curImg.src !== st.artDataUrl) {
-            artEl.innerHTML = `<img src="${st.artDataUrl}" alt="Albüm">`;
+      // Kapak fotoğrafı önbellekleme: Android tick güncellemelerinde artDataUrl boş/"__SAME__" gelse bile fotoğraf asla gidip gelmez!
+      let effectiveArt = "";
+      if (!hasTrack) {
+        bentoCachedTrackKey = "";
+        bentoCachedArtUrl = "";
+      } else if (st.artDataUrl && typeof st.artDataUrl === "string" && st.artDataUrl.startsWith("data:image/")) {
+        bentoCachedTrackKey = trackKey;
+        bentoCachedArtUrl = st.artDataUrl;
+        effectiveArt = st.artDataUrl;
+      } else if (trackKey === bentoCachedTrackKey && bentoCachedArtUrl) {
+        effectiveArt = bentoCachedArtUrl;
+      } else if (window.__yksLatestMediaArt && window.__yksLatestMediaArt.artDataUrl && window.__yksLatestMediaArt.artDataUrl.startsWith("data:image/")) {
+        bentoCachedTrackKey = trackKey;
+        bentoCachedArtUrl = window.__yksLatestMediaArt.artDataUrl;
+        effectiveArt = bentoCachedArtUrl;
+      } else if (bentoCachedArtUrl && st.artDataUrl === "__SAME__") {
+        effectiveArt = bentoCachedArtUrl;
+      }
+
+      const artSig = effectiveArt ? `${effectiveArt.length}_${effectiveArt.slice(-24)}` : "none";
+      if (artSig !== bentoLastAppliedArtSig) {
+        bentoLastAppliedArtSig = artSig;
+        if (artEl) {
+          if (effectiveArt) {
+            let img = artEl.querySelector("img");
+            if (!img) {
+              artEl.textContent = "";
+              img = document.createElement("img");
+              img.alt = "Albüm";
+              artEl.appendChild(img);
+            }
+            img.src = effectiveArt;
+          } else {
+            artEl.textContent = "🎵";
           }
-        } else {
-          artEl.textContent = "🎵";
+        }
+        if (bgEl) {
+          if (effectiveArt) {
+            bgEl.style.backgroundImage = `url("${effectiveArt}")`;
+            bgEl.classList.add("has-art");
+          } else {
+            bgEl.style.backgroundImage = "";
+            bgEl.classList.remove("has-art");
+          }
         }
       }
-      if (bgEl) {
-        if (hasArt) {
-          bgEl.style.backgroundImage = `url("${st.artDataUrl}")`;
-          bgEl.classList.add("has-art");
-        } else {
-          bgEl.style.backgroundImage = "";
-          bgEl.classList.remove("has-art");
-        }
-      }
+
       if (devBtn) {
         const cleanOut = String(st.outputLabel || "").replace(/(listening on|playing on|üzerinde|cihazında)/gi, "").trim();
+        let nextDev = "🎧 Spotify";
         if (st.headphoneConnected) {
-          devBtn.textContent = `🎧 ${cleanOut || "Kulaklık"}`;
+          nextDev = `🎧 ${cleanOut || "Kulaklık"}`;
         } else if (st.remotePlayback) {
-          devBtn.textContent = `📱 ${cleanOut || st.remotePhoneName || "Telefonum"}`;
+          nextDev = `📱 ${cleanOut || st.remotePhoneName || "Telefonum"}`;
         } else if (st.spotifyApiConnected) {
-          devBtn.textContent = `🎧 ${cleanOut || "Spotify"}`;
-        } else {
-          devBtn.textContent = "🎧 Spotify";
+          nextDev = `🎧 ${cleanOut || "Spotify"}`;
         }
+        setTextIfChanged(devBtn, nextDev);
       }
-      if (playBtn) playBtn.textContent = st.playing ? "⏸" : "▶";
+      if (playBtn) setTextIfChanged(playBtn, st.playing ? "⏸" : "▶");
       if (likeBtn) {
-        likeBtn.textContent = st.liked ? "♥" : "♡";
+        setTextIfChanged(likeBtn, st.liked ? "♥" : "♡");
         likeBtn.classList.toggle("liked", Boolean(st.liked));
       }
       updateBentoMusicProgressOnly();
