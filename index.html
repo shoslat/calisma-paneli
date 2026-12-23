@@ -4394,6 +4394,172 @@
       }
       .bento-nav-btn { flex: 1; padding: 7px 8px; font-size: .72rem; }
     }
+
+    /* ✨ BENTO DASHBOARD AKICI ANİMASYONLAR */
+    @keyframes bentoCardRise {
+      0% { opacity: 0; transform: translateY(14px) scale(0.985); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes bentoDotPulse {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(125, 242, 166, 0.72); }
+      50% { transform: scale(1.18); box-shadow: 0 0 0 6px rgba(125, 242, 166, 0); }
+    }
+    @keyframes bentoSwAura {
+      0%, 100% { opacity: 0.45; transform: translate(0, 0) scale(1); }
+      50% { opacity: 0.82; transform: translate(12px, -8px) scale(1.08); }
+    }
+    @keyframes bentoShimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+    @keyframes bentoActiveHalo {
+      0%, 100% { box-shadow: 0 0 14px rgba(210, 176, 255, 0.14); border-color: rgba(210, 176, 255, 0.52); }
+      50% { box-shadow: 0 0 24px rgba(210, 176, 255, 0.3); border-color: rgba(210, 176, 255, 0.82); }
+    }
+    @keyframes bentoBarRise {
+      0% { transform: scaleY(0.18); opacity: 0.35; }
+      100% { transform: scaleY(1); opacity: 1; }
+    }
+    @keyframes bentoEqBounce {
+      0%, 100% { transform: scaleY(0.32); }
+      50% { transform: scaleY(1); }
+    }
+    @keyframes bentoBgBreath {
+      0%, 100% { transform: scale(1.04); opacity: 0.66; }
+      50% { transform: scale(1.12); opacity: 0.84; }
+    }
+    @keyframes bentoChipPop {
+      0% { transform: scale(0.88); }
+      55% { transform: scale(1.06); }
+      100% { transform: scale(1); }
+    }
+    @keyframes bentoStarSpin {
+      0%, 100% { opacity: 0.85; transform: scale(1); }
+      50% { opacity: 1; transform: scale(1.14); }
+    }
+
+    .bento-logo {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+      padding: 3px 6px 3px 2px;
+      border-radius: 10px;
+      transition: background .16s ease;
+    }
+    .bento-logo:hover { background: rgba(255, 255, 255, 0.05); }
+    .bento-logo-mark {
+      color: #d2b0ff;
+      font-size: 1rem;
+      display: inline-block;
+      animation: bentoStarSpin 4s ease-in-out infinite;
+    }
+    .bento-card {
+      transition: border-color .22s ease, transform .22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow .22s ease;
+    }
+    .bento-card:hover {
+      border-color: rgba(255, 255, 255, 0.14);
+    }
+    body[data-theme="bento_dashboard"] .bento-card.bento-anim-in {
+      animation: bentoCardRise .46s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    body[data-theme="bento_dashboard"] .bento-sw-card.bento-anim-in { animation-delay: 0ms; }
+    body[data-theme="bento_dashboard"] .bento-timeline-card.bento-anim-in { animation-delay: 55ms; }
+    body[data-theme="bento_dashboard"] .bento-rhythm-card.bento-anim-in { animation-delay: 110ms; }
+    body[data-theme="bento_dashboard"] .bento-table-card.bento-anim-in { animation-delay: 155ms; }
+    body[data-theme="bento_dashboard"] .bento-balance-card.bento-anim-in { animation-delay: 200ms; }
+    body[data-theme="bento_dashboard"] .bento-music-card.bento-anim-in { animation-delay: 245ms; }
+
+    /* Hero Kronometre çalışırken yumuşak canlı aura & nabız */
+    .bento-sw-card::before {
+      content: "";
+      position: absolute;
+      top: -60px;
+      left: -40px;
+      width: 240px;
+      height: 180px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(210, 176, 255, 0.22) 0%, rgba(125, 242, 166, 0.08) 48%, transparent 74%);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity .5s ease;
+    }
+    .bento-sw-card.is-running::before {
+      opacity: 0.7;
+      animation: bentoSwAura 6.5s ease-in-out infinite;
+    }
+    .bento-sw-card.is-running {
+      border-color: rgba(210, 176, 255, 0.24);
+    }
+    .bento-sw-card > * { position: relative; z-index: 1; }
+    .bento-status-pill:not(.paused) .bento-status-dot {
+      animation: bentoDotPulse 1.8s ease-in-out infinite;
+    }
+    .bento-session-fill {
+      background: linear-gradient(90deg, #d2b0ff 0%, #fde278 48%, #7df2a6 78%, #d2b0ff 100%);
+      background-size: 220% 100%;
+    }
+    .bento-sw-card.is-running .bento-session-fill {
+      animation: bentoShimmer 4.5s linear infinite;
+    }
+
+    /* Aktif oturum satırı yumuşak halo */
+    .bento-tl-card.is-active {
+      animation: bentoActiveHalo 3.2s ease-in-out infinite;
+    }
+
+    /* Bar grafik girişi & hover yükselmesi */
+    .bento-bar-track {
+      transform-origin: bottom center;
+      animation: bentoBarRise .45s cubic-bezier(0.22, 1, 0.36, 1) both;
+      transition: transform .18s cubic-bezier(0.22, 1, 0.36, 1), border-color .18s ease;
+    }
+    .bento-bar-col:hover .bento-bar-track {
+      transform: translateY(-3px);
+    }
+    .bento-cell-chip.just-popped {
+      animation: bentoChipPop .28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Müzik çalarken yumuşak arka plan nefesi + canlı 3 çubuklu ekolayzer */
+    .bento-music-card.is-playing .bento-music-bg.has-art {
+      animation: bentoBgBreath 8s ease-in-out infinite;
+    }
+    .bento-eq {
+      display: none;
+      align-items: flex-end;
+      gap: 2px;
+      height: 12px;
+      margin-left: 5px;
+      flex-shrink: 0;
+    }
+    .bento-music-card.is-playing .bento-eq {
+      display: inline-flex;
+    }
+    .bento-eq span {
+      width: 2.5px;
+      height: 100%;
+      border-radius: 99px;
+      background: #7df2a6;
+      transform-origin: bottom center;
+      animation: bentoEqBounce .85s ease-in-out infinite;
+    }
+    .bento-eq span:nth-child(2) { animation-delay: .18s; animation-duration: .72s; }
+    .bento-eq span:nth-child(3) { animation-delay: .34s; animation-duration: .94s; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .bento-card.bento-anim-in,
+      .bento-sw-card.is-running::before,
+      .bento-status-pill:not(.paused) .bento-status-dot,
+      .bento-sw-card.is-running .bento-session-fill,
+      .bento-tl-card.is-active,
+      .bento-bar-track,
+      .bento-music-card.is-playing .bento-music-bg.has-art,
+      .bento-eq span,
+      .bento-logo-mark {
+        animation: none !important;
+      }
+    }
   </style>
 </head>
 <body>
@@ -4564,7 +4730,7 @@
     <section id="bentoDashboardRoot" class="bento-root" aria-label="Bento Dashboard">
       <header class="bento-topbar">
         <div class="bento-brand-group">
-          <div class="bento-logo">yks panel</div>
+          <div class="bento-logo" id="bentoBrandLogo" title="Başlığı düzenlemek için tıkla" onclick="bentoEditBrandTitle()"><span class="bento-logo-mark">✦</span><span id="bentoBrandText">Çalışma Paneli</span></div>
           <div class="bento-datetime-pill" id="bentoLiveDateTime">Pazartesi · 00:00</div>
         </div>
         <div class="bento-nav-pills" role="tablist" aria-label="Dashboard sekmeleri">
@@ -4582,7 +4748,7 @@
 
       <div class="bento-grid-top">
         <!-- 1. Hero Canlı Kronometre Kartı -->
-        <article class="bento-card bento-sw-card">
+        <article class="bento-card bento-sw-card" id="bentoSwCard">
           <div class="bento-card-head">
             <button type="button" class="bento-lesson-pill" id="bentoActiveLessonPill" title="Takip edilen dersi değiştir" onclick="bentoCycleActiveLesson()">Çalışma Oturumu</button>
             <div class="bento-phase-switch">
@@ -4642,10 +4808,10 @@
           <div class="bento-timeline-list" id="bentoTimelineList"></div>
         </article>
 
-        <!-- 3. Haftalık Ritim (Taralı + Lavanta/Sarı Bar Grafik) -->
+        <!-- 3. Haftalık İlerleme (Taralı + Lavanta/Sarı Bar Grafik) -->
         <article class="bento-card bento-rhythm-card">
           <div class="bento-card-head">
-            <span class="bento-card-title">Haftalık Ritim</span>
+            <span class="bento-card-title">Haftalık İlerleme</span>
             <span class="bento-mint-badge" id="bentoRhythmPctBadge">↗ %0</span>
           </div>
           <div class="bento-rhythm-kpi" id="bentoRhythmTotalTime">0 dk</div>
@@ -4699,13 +4865,16 @@
             </div>
           </article>
 
-          <article class="bento-card bento-music-card">
+          <article class="bento-card bento-music-card" id="bentoMusicCard">
             <div class="bento-music-bg" id="bentoMusicBg"></div>
             <div class="bento-music-inner">
               <div class="bento-music-top">
                 <div class="bento-music-art" id="bentoMusicArt">🎵</div>
                 <div class="bento-music-meta">
-                  <div class="bento-music-title" id="bentoMusicTitle">Müzik Hazır</div>
+                  <div style="display:flex; align-items:center; min-width:0;">
+                    <div class="bento-music-title" id="bentoMusicTitle">Müzik Hazır</div>
+                    <span class="bento-eq" aria-hidden="true"><span></span><span></span><span></span></span>
+                  </div>
                   <div class="bento-music-artist" id="bentoMusicArtist">Spotify veya medya başlatın</div>
                 </div>
                 <button type="button" class="bento-music-device" id="bentoMusicDeviceBtn" onclick="bentoMusicDeviceClick()">🎧 Spotify</button>
@@ -5468,7 +5637,9 @@
       syncDynamicThemeState(true);
       if (validName === "bento_dashboard") {
         if (!document.body.dataset.bentoTab) document.body.dataset.bentoTab = "panel";
+        if (typeof bentoLoadBrandTitle === "function") bentoLoadBrandTitle();
         if (typeof renderBentoDashboard === "function") renderBentoDashboard(true);
+        if (typeof triggerBentoEntranceAnim === "function") triggerBentoEntranceAnim();
       }
     }
     setInterval(() => syncDynamicThemeState(false), 60000);
@@ -12887,6 +13058,30 @@
       return `${m} dk`;
     }
 
+    function bentoLoadBrandTitle() {
+      const saved = (safeStorage.getItem("lg_bento_brand_title") || "").trim();
+      const el = document.getElementById("bentoBrandText");
+      if (el) el.textContent = saved || "Çalışma Paneli";
+    }
+
+    function bentoEditBrandTitle() {
+      const cur = (safeStorage.getItem("lg_bento_brand_title") || "Çalışma Paneli").trim();
+      const next = prompt("Dashboard üst başlığını özelleştir (boş bırakırsan 'Çalışma Paneli' olur):", cur);
+      if (next === null) return;
+      const clean = next.trim();
+      if (clean) safeStorage.setItem("lg_bento_brand_title", clean);
+      else safeStorage.removeItem("lg_bento_brand_title");
+      bentoLoadBrandTitle();
+    }
+
+    function triggerBentoEntranceAnim() {
+      const cards = document.querySelectorAll("#bentoDashboardRoot .bento-card");
+      cards.forEach(c => c.classList.remove("bento-anim-in"));
+      requestAnimationFrame(() => {
+        cards.forEach(c => c.classList.add("bento-anim-in"));
+      });
+    }
+
     function setBentoTab(tab) {
       const valid = (tab === "schedule" || tab === "focus") ? tab : "panel";
       document.body.dataset.bentoTab = valid;
@@ -12900,6 +13095,7 @@
       });
       if (valid !== "schedule") {
         renderBentoDashboard(true);
+        triggerBentoEntranceAnim();
       } else {
         if (typeof initEditableTable === "function") initEditableTable();
       }
@@ -13092,6 +13288,8 @@
         }
         setTextIfChanged(devBtn, nextDev);
       }
+      const musicCard = document.getElementById("bentoMusicCard");
+      if (musicCard) musicCard.classList.toggle("is-playing", Boolean(st.playing && hasTrack));
       if (playBtn) setTextIfChanged(playBtn, st.playing ? "⏸" : "▶");
       if (likeBtn) {
         setTextIfChanged(likeBtn, st.liked ? "♥" : "♡");
@@ -13146,6 +13344,8 @@
       setTextIfChanged(document.getElementById("bentoSwDisplay"), `${h}:${m}:${s}`);
 
       const running = Boolean(swInt);
+      const swCard = document.getElementById("bentoSwCard");
+      if (swCard) swCard.classList.toggle("is-running", running);
       const pill = document.getElementById("bentoSwStatusPill");
       const stTxt = document.getElementById("bentoSwStatusText");
       const swBtn = document.getElementById("bentoSwToggleBtn");
@@ -13555,9 +13755,11 @@
           wrapped.__bentoWrapped = true;
           window.__yksOnMediaUpdate = wrapped;
         }
+        bentoLoadBrandTitle();
         if (isBentoThemeActive()) {
           if (!document.body.dataset.bentoTab) document.body.dataset.bentoTab = "panel";
           renderBentoDashboard(true);
+          triggerBentoEntranceAnim();
         }
       }, 650);
     })();
