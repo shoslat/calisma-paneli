@@ -5637,9 +5637,13 @@
       syncDynamicThemeState(true);
       if (validName === "bento_dashboard") {
         if (!document.body.dataset.bentoTab) document.body.dataset.bentoTab = "panel";
-        if (typeof bentoLoadBrandTitle === "function") bentoLoadBrandTitle();
-        if (typeof renderBentoDashboard === "function") renderBentoDashboard(true);
-        if (typeof triggerBentoEntranceAnim === "function") triggerBentoEntranceAnim();
+        if (window.__bentoEngineReady) {
+          try {
+            if (typeof bentoLoadBrandTitle === "function") bentoLoadBrandTitle();
+            if (typeof renderBentoDashboard === "function") renderBentoDashboard(true);
+            if (typeof triggerBentoEntranceAnim === "function") triggerBentoEntranceAnim();
+          } catch (e) {}
+        }
       }
     }
     setInterval(() => syncDynamicThemeState(false), 60000);
@@ -13042,9 +13046,9 @@
     /* =====================================================================
        📊 BENTO DASHBOARD CANLI MOTORU (TABLET OLED TEMASI)
        ===================================================================== */
-    let bentoLastMediaJson = "";
-    let bentoMediaState = null;
-    let bentoMediaSyncAtMs = 0;
+    var bentoLastMediaJson = "";
+    var bentoMediaState = null;
+    var bentoMediaSyncAtMs = 0;
 
     function isBentoThemeActive() {
       return document.body.dataset.theme === "bento_dashboard";
@@ -13206,9 +13210,9 @@
       togglePanel("settingsPanel");
     }
 
-    let bentoCachedTrackKey = "";
-    let bentoCachedArtUrl = "";
-    let bentoLastAppliedArtSig = "";
+    var bentoCachedTrackKey = "";
+    var bentoCachedArtUrl = "";
+    var bentoLastAppliedArtSig = "";
 
     function applyBentoMediaState(st) {
       if (!st || typeof st !== "object") return;
@@ -13330,7 +13334,7 @@
     }
 
     function syncBentoFastTick() {
-      if (!isBentoThemeActive()) return;
+      if (!window.__bentoEngineReady || !isBentoThemeActive()) return;
       const now = new Date();
       const gunler = ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"];
       const hh = String(now.getHours()).padStart(2, "0");
@@ -13419,7 +13423,7 @@
     }
 
     function renderBentoDashboard(forceFull = false) {
-      if (!isBentoThemeActive()) return;
+      if (!window.__bentoEngineReady || !isBentoThemeActive()) return;
       syncBentoFastTick();
 
       const snap = typeof computeWeeklyReportSnapshot === "function" ? computeWeeklyReportSnapshot() : null;
@@ -13738,6 +13742,17 @@
       wrapAfter("initEditableTable", () => renderBentoDashboard(false));
       wrapAfter("buildDailySessions", () => renderBentoDashboard(false));
 
+      // Tüm üst seviye değişkenler (swSec, dynamicSchedule, lessons vb.) hazır; motoru aç
+      window.__bentoEngineReady = true;
+      try {
+        bentoLoadBrandTitle();
+        if (isBentoThemeActive()) {
+          if (!document.body.dataset.bentoTab) document.body.dataset.bentoTab = "panel";
+          renderBentoDashboard(true);
+          triggerBentoEntranceAnim();
+        }
+      } catch (e) {}
+
       // Media güncelleme kancası (android_bridge.js yüklendikten sonra da yakalar)
       setTimeout(() => {
         if (typeof window.__yksOnMediaUpdate === "function" && !window.__yksOnMediaUpdate.__bentoWrapped) {
@@ -13755,12 +13770,9 @@
           wrapped.__bentoWrapped = true;
           window.__yksOnMediaUpdate = wrapped;
         }
-        bentoLoadBrandTitle();
-        if (isBentoThemeActive()) {
-          if (!document.body.dataset.bentoTab) document.body.dataset.bentoTab = "panel";
-          renderBentoDashboard(true);
-          triggerBentoEntranceAnim();
-        }
+        try {
+          if (isBentoThemeActive()) syncBentoMusicCard();
+        } catch (e) {}
       }, 650);
     })();
   </script>
