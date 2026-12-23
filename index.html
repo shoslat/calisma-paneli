@@ -3484,6 +3484,913 @@
     body[data-theme="dynamic_music"] .mini-title {
       transition: color 1.1s ease;
     }
+
+    /* =====================================================================
+       📊 BENTO DASHBOARD TEMASI (TABLET OLED — FITONIST İLHAMLİ ÖZGÜN DÜZEN)
+       ===================================================================== */
+    .bento-root {
+      display: none;
+    }
+    body[data-theme="bento_dashboard"] {
+      background: #050507 !important;
+      color: #f4f5f8;
+      padding: 0 !important;
+      overflow-x: hidden;
+    }
+    body[data-theme="bento_dashboard"] .main-wrapper {
+      max-width: 1440px;
+      width: 100%;
+      margin: 0 auto;
+      padding: clamp(10px, 1.5vw, 18px) clamp(12px, 1.8vw, 22px) 26px;
+      gap: 12px;
+    }
+    body[data-theme="bento_dashboard"] .toolbar {
+      display: none !important;
+    }
+    body[data-theme="bento_dashboard"] .bento-root {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      width: 100%;
+    }
+    /* Panel & Odak sekmelerinde klasik düzen gizli; Çizelge sekmesinde tam düzenlenebilir çizelge Bento üst barın altında açılır */
+    body[data-theme="bento_dashboard"]:not([data-bento-tab="schedule"]) .main-glass-card,
+    body[data-theme="bento_dashboard"]:not([data-bento-tab="schedule"]) .widgets-grid {
+      display: none !important;
+    }
+    body[data-theme="bento_dashboard"][data-bento-tab="schedule"] .main-glass-card {
+      display: none !important;
+    }
+    body[data-theme="bento_dashboard"][data-bento-tab="schedule"] .sw-hero-card {
+      display: none !important;
+    }
+    body[data-theme="bento_dashboard"][data-bento-tab="schedule"] .bento-grid-top,
+    body[data-theme="bento_dashboard"][data-bento-tab="schedule"] .bento-grid-bottom {
+      display: none !important;
+    }
+    body[data-theme="bento_dashboard"][data-bento-tab="focus"] .bento-rhythm-card,
+    body[data-theme="bento_dashboard"][data-bento-tab="focus"] .bento-table-card,
+    body[data-theme="bento_dashboard"][data-bento-tab="focus"] .bento-balance-card {
+      display: none !important;
+    }
+    body[data-theme="bento_dashboard"][data-bento-tab="focus"] .bento-grid-top {
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    }
+    body[data-theme="bento_dashboard"][data-bento-tab="focus"] .bento-grid-bottom {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    body[data-theme="bento_dashboard"] .settings-panel,
+    body[data-theme="bento_dashboard"] .report-card,
+    body[data-theme="bento_dashboard"] .dist-card,
+    body[data-theme="bento_dashboard"] .custom-card {
+      background: #111216 !important;
+      border: 1px solid rgba(255, 255, 255, 0.1) !important;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85) !important;
+    }
+    body[data-theme="bento_dashboard"] .mini-glass {
+      background: #111216 !important;
+      border: 1px solid rgba(255, 255, 255, 0.08) !important;
+      border-radius: 20px !important;
+      box-shadow: none !important;
+    }
+    body[data-theme="bento_dashboard"] .editable-td.cell-done .cell-check {
+      background: #7df2a6 !important;
+      border-color: #7df2a6 !important;
+      color: #06140c !important;
+    }
+
+    /* Üst Navigasyon Barı */
+    .bento-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 4px 2px 2px;
+      flex-wrap: wrap;
+    }
+    .bento-brand-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .bento-logo {
+      font-size: 1.15rem;
+      font-weight: 850;
+      letter-spacing: -0.03em;
+      color: #ffffff;
+      user-select: none;
+    }
+    .bento-datetime-pill {
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: #121318;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: #a1a6b4;
+      font-size: .72rem;
+      font-weight: 650;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .bento-nav-pills {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 4px;
+      border-radius: 999px;
+      background: #121318;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .bento-nav-btn {
+      padding: 7px 16px;
+      border-radius: 999px;
+      border: 0;
+      background: transparent;
+      color: #8e93a2;
+      font-size: .76rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background .18s ease, color .18s ease, transform .12s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .bento-nav-btn:hover { color: #e2e6f0; }
+    .bento-nav-btn.active {
+      background: #ffffff;
+      color: #0b0c10;
+      box-shadow: 0 2px 10px rgba(255, 255, 255, 0.14);
+    }
+    .bento-top-actions {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .bento-icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      background: #121318;
+      color: #d6dae4;
+      display: inline-grid;
+      place-items: center;
+      font-size: .9rem;
+      cursor: pointer;
+      transition: background .16s ease, border-color .16s ease, transform .12s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .bento-icon-btn:hover { background: #1c1e26; border-color: rgba(255, 255, 255, 0.2); color: #fff; }
+    .bento-icon-btn:active { transform: scale(.93); }
+    .bento-new-week-btn {
+      height: 34px;
+      padding: 0 13px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      background: #121318;
+      color: #f4f5f8;
+      font-size: .73rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background .16s ease, border-color .16s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .bento-new-week-btn:hover { background: #1b1d25; border-color: rgba(210, 176, 255, 0.45); }
+
+    /* Bento Grid Satırları */
+    .bento-grid-top {
+      display: grid;
+      grid-template-columns: minmax(0, 1.48fr) minmax(0, 1.06fr) minmax(0, 0.96fr);
+      gap: 12px;
+      align-items: stretch;
+    }
+    .bento-grid-bottom {
+      display: grid;
+      grid-template-columns: minmax(0, 1.88fr) minmax(0, 1fr);
+      gap: 12px;
+      align-items: stretch;
+    }
+    .bento-card {
+      background: #111216;
+      border: 1px solid rgba(255, 255, 255, 0.075);
+      border-radius: 22px;
+      padding: 15px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      min-width: 0;
+      position: relative;
+      overflow: hidden;
+    }
+    .bento-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .bento-card-title {
+      font-size: .88rem;
+      font-weight: 750;
+      color: #f4f5f8;
+      letter-spacing: -0.01em;
+    }
+
+    /* Kart 1: Hero Kronometre */
+    .bento-lesson-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(210, 176, 255, 0.16);
+      border: 1px solid rgba(210, 176, 255, 0.34);
+      color: #e2cbff;
+      font-size: .72rem;
+      font-weight: 750;
+      cursor: pointer;
+      max-width: 62%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .bento-lesson-pill:hover { background: rgba(210, 176, 255, 0.24); }
+    .bento-phase-switch {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 3px;
+      border-radius: 999px;
+      background: #0a0b0e;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .bento-phase-btn {
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 0;
+      background: transparent;
+      color: #878c9b;
+      font-size: .67rem;
+      font-weight: 700;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .bento-phase-btn.active {
+      background: #ffffff;
+      color: #0b0c10;
+    }
+    .bento-sw-main {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 2px;
+    }
+    .bento-sw-digits {
+      font-size: clamp(2.15rem, 3.6vw, 3.05rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1;
+      color: #ffffff;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+      user-select: none;
+    }
+    .bento-sw-digits.is-blurred { filter: blur(8px); }
+    .bento-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: .68rem;
+      font-weight: 750;
+      background: rgba(125, 242, 166, 0.14);
+      border: 1px solid rgba(125, 242, 166, 0.34);
+      color: #7df2a6;
+    }
+    .bento-status-pill.paused {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: rgba(255, 255, 255, 0.12);
+      color: #9ca3b3;
+    }
+    .bento-status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+    .bento-session-track {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.07);
+      overflow: hidden;
+    }
+    .bento-session-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #d2b0ff 0%, #fde278 100%);
+      transition: width .6s ease;
+    }
+    .bento-session-caption {
+      font-size: .72rem;
+      color: #9da3b4;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      margin-top: -4px;
+    }
+    .bento-sw-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .bento-act-btn {
+      height: 38px;
+      padding: 0 15px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: #1a1c23;
+      color: #f4f5f8;
+      font-size: .78rem;
+      font-weight: 750;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform .12s ease, opacity .15s ease, background .15s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .bento-act-btn:active { transform: scale(.95); }
+    .bento-act-btn.yellow {
+      background: #fde278;
+      border-color: #fde278;
+      color: #121006;
+    }
+    .bento-act-btn.mint {
+      background: #7df2a6;
+      border-color: #7df2a6;
+      color: #06180d;
+    }
+    .bento-act-btn.icon-only {
+      width: 38px;
+      padding: 0;
+    }
+    .bento-sw-footer {
+      margin-top: auto;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: .74rem;
+      color: #9ba1b0;
+      font-variant-numeric: tabular-nums;
+    }
+    .bento-sw-footer b { color: #f4f5f8; font-weight: 750; }
+    .bento-sw-sep { width: 1px; height: 13px; background: rgba(255, 255, 255, 0.1); }
+
+    /* Kart 2: Bugünün Akışı */
+    .bento-mint-badge {
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(125, 242, 166, 0.15);
+      border: 1px solid rgba(125, 242, 166, 0.3);
+      color: #7df2a6;
+      font-size: .68rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+    .bento-timeline-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      overflow-y: auto;
+      max-height: 228px;
+      padding-right: 2px;
+      scrollbar-width: thin;
+    }
+    .bento-tl-row {
+      display: grid;
+      grid-template-columns: 40px minmax(0, 1fr);
+      gap: 8px;
+      align-items: center;
+    }
+    .bento-tl-time {
+      font-size: .68rem;
+      font-weight: 650;
+      color: #7a8090;
+      font-variant-numeric: tabular-nums;
+    }
+    .bento-tl-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 13px;
+      background: #17191f;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      cursor: pointer;
+      min-width: 0;
+      transition: border-color .15s ease, background .15s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .bento-tl-card:hover { background: #1c1f27; }
+    .bento-tl-card.is-active {
+      background: rgba(210, 176, 255, 0.1);
+      border-color: rgba(210, 176, 255, 0.6);
+      box-shadow: 0 0 18px rgba(210, 176, 255, 0.14);
+    }
+    .bento-tl-card.is-break {
+      padding: 6px 10px;
+      background: #13151a;
+      border-color: rgba(255, 255, 255, 0.05);
+      cursor: default;
+    }
+    .bento-tl-card.is-done {
+      background: rgba(125, 242, 166, 0.06);
+      border-color: rgba(125, 242, 166, 0.18);
+    }
+    .bento-tl-info {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+    .bento-tl-name {
+      font-size: .73rem;
+      font-weight: 700;
+      color: #f2f4f8;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .bento-tl-sub {
+      font-size: .64rem;
+      color: #8c92a2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .bento-tl-status {
+      flex-shrink: 0;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: .64rem;
+      font-weight: 750;
+      background: rgba(255, 255, 255, 0.06);
+      color: #8e94a4;
+    }
+    .bento-tl-status.now {
+      background: #d2b0ff;
+      color: #160c26;
+    }
+    .bento-tl-status.done {
+      width: 22px;
+      height: 22px;
+      padding: 0;
+      display: inline-grid;
+      place-items: center;
+      background: #7df2a6;
+      color: #06180d;
+      font-size: .72rem;
+    }
+
+    /* Kart 3: Haftalık Ritim (Taralı + Lavanta/Sarı Bar Grafik) */
+    .bento-rhythm-kpi {
+      font-size: clamp(1.35rem, 2vw, 1.7rem);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      color: #ffffff;
+      line-height: 1.1;
+      font-variant-numeric: tabular-nums;
+    }
+    .bento-rhythm-sub {
+      font-size: .71rem;
+      color: #8e94a4;
+      margin-top: -6px;
+    }
+    .bento-bars-wrap {
+      margin-top: auto;
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 7px;
+      align-items: end;
+      height: 126px;
+      padding-top: 22px;
+    }
+    .bento-bar-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      height: 100%;
+      justify-content: flex-end;
+      position: relative;
+      cursor: pointer;
+    }
+    .bento-bar-float-tag {
+      position: absolute;
+      top: -21px;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: #ffffff;
+      color: #0b0c10;
+      font-size: .62rem;
+      font-weight: 850;
+      font-variant-numeric: tabular-nums;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+    }
+    .bento-bar-track {
+      width: 100%;
+      max-width: 26px;
+      height: 100%;
+      border-radius: 8px;
+      background: #1a1c23;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      overflow: hidden;
+      position: relative;
+    }
+    .bento-bar-col.is-today .bento-bar-track {
+      border-color: rgba(210, 176, 255, 0.72);
+      box-shadow: 0 0 14px rgba(210, 176, 255, 0.22);
+    }
+    .bento-bar-seg-yellow {
+      width: 100%;
+      background: #fde278;
+      border-radius: 5px 5px 0 0;
+      transition: height .35s ease;
+    }
+    .bento-bar-seg-lavender {
+      width: 100%;
+      background: #d2b0ff;
+      transition: height .35s ease;
+    }
+    .bento-bar-seg-hatched {
+      width: 100%;
+      background: repeating-linear-gradient(
+        -45deg,
+        rgba(255, 255, 255, 0.14) 0 2px,
+        rgba(255, 255, 255, 0.03) 2px 6px
+      );
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      transition: height .35s ease;
+    }
+    .bento-bar-lbl {
+      font-size: .63rem;
+      font-weight: 650;
+      color: #7c8293;
+    }
+    .bento-bar-col.is-today .bento-bar-lbl {
+      color: #ffffff;
+      font-weight: 800;
+    }
+
+    /* Kart 4: Haftalık Çizelge Bento Matrisi */
+    .bento-week-pill {
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: #1a1c24;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: #9ba1b2;
+      font-size: .68rem;
+      font-weight: 650;
+      cursor: pointer;
+    }
+    .bento-missed-pill {
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 0;
+      background: linear-gradient(90deg, #d2b0ff 0%, #fde278 100%);
+      color: #14101c;
+      font-size: .7rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .bento-missed-pill.empty {
+      background: #191b22;
+      color: #8f95a6;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+    }
+    .bento-quick-pill {
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: #191b22;
+      color: #e4e8f2;
+      font-size: .7rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .bento-matrix-wrap {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .bento-matrix {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 5px 5px;
+      min-width: 520px;
+    }
+    .bento-matrix th {
+      font-size: .68rem;
+      font-weight: 700;
+      color: #7c8293;
+      text-align: center;
+      padding: 4px 4px 6px;
+    }
+    .bento-matrix th:first-child { text-align: left; padding-left: 6px; }
+    .bento-matrix th.is-today-col {
+      color: #ffffff;
+      background: rgba(210, 176, 255, 0.12);
+      border-radius: 8px;
+    }
+    .bento-matrix td {
+      text-align: center;
+      padding: 0;
+      vertical-align: middle;
+    }
+    .bento-matrix td.bento-lesson-cell {
+      text-align: left;
+      padding: 4px 8px 4px 6px;
+      font-size: .72rem;
+      font-weight: 750;
+      color: #d6dae6;
+      white-space: nowrap;
+      max-width: 96px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .bento-matrix td.is-today-col {
+      background: rgba(210, 176, 255, 0.055);
+      border-radius: 10px;
+    }
+    .bento-cell-chip {
+      width: 100%;
+      min-height: 27px;
+      padding: 3px 6px;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      background: #191b22;
+      color: #cbd0de;
+      font-size: .68rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: transform .1s ease, background .14s ease, border-color .14s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .bento-cell-chip:active { transform: scale(.94); }
+    .bento-cell-chip.done {
+      background: #7df2a6;
+      border-color: #7df2a6;
+      color: #06180d;
+      font-weight: 800;
+    }
+    .bento-cell-chip.dist {
+      background: linear-gradient(90deg, rgba(210, 176, 255, 0.88), rgba(253, 226, 120, 0.88));
+      border-color: transparent;
+      color: #161022;
+      font-weight: 800;
+    }
+    .bento-cell-chip.empty-dash {
+      background: transparent;
+      border-color: transparent;
+      color: rgba(255, 255, 255, 0.14);
+      cursor: default;
+    }
+
+    /* Kart 5: Sağ Alt Sütun (Ders Dengesi + Gömülü Spotify) */
+    .bento-right-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+    .bento-balance-row {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .bento-balance-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: .72rem;
+      color: #c2c7d4;
+      font-variant-numeric: tabular-nums;
+    }
+    .bento-balance-meta b { color: #ffffff; font-weight: 800; }
+    .bento-balance-track {
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background: #1b1d25;
+      overflow: hidden;
+    }
+    .bento-balance-fill.tyt {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #b88cff, #d2b0ff);
+      transition: width .4s ease;
+    }
+    .bento-balance-fill.ayt {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #f5c84c, #fde278);
+      transition: width .4s ease;
+    }
+
+    /* Gömülü Spotify Focus Kartı */
+    .bento-music-card {
+      flex: 1;
+      justify-content: space-between;
+      background: linear-gradient(145deg, #16151c 0%, #111216 65%, #16121b 100%);
+    }
+    .bento-music-bg {
+      position: absolute;
+      inset: -12px;
+      background-size: cover;
+      background-position: center;
+      filter: blur(26px) saturate(1.35) brightness(0.32);
+      opacity: 0;
+      transition: opacity .5s ease;
+      pointer-events: none;
+    }
+    .bento-music-bg.has-art { opacity: 0.72; }
+    .bento-music-inner {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      height: 100%;
+      justify-content: space-between;
+    }
+    .bento-music-top {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .bento-music-art {
+      width: 44px;
+      height: 44px;
+      border-radius: 11px;
+      background: #1d2029;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      flex-shrink: 0;
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      font-size: 1.15rem;
+    }
+    .bento-music-art img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .bento-music-meta {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .bento-music-title {
+      font-size: .8rem;
+      font-weight: 750;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .bento-music-artist {
+      font-size: .68rem;
+      color: #9ba1b2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .bento-music-device {
+      flex-shrink: 0;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #e4e8f2;
+      font-size: .64rem;
+      font-weight: 700;
+      cursor: pointer;
+      max-width: 108px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .bento-music-prog-track {
+      width: 100%;
+      height: 3.5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      overflow: hidden;
+    }
+    .bento-music-prog-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: #ffffff;
+      transition: width .4s linear;
+    }
+    .bento-music-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 6px;
+    }
+    .bento-music-ctr-mid {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin: 0 auto;
+    }
+    .bento-mbtn {
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      border: 0;
+      background: transparent;
+      color: #f4f5f8;
+      font-size: 1rem;
+      cursor: pointer;
+      display: inline-grid;
+      place-items: center;
+      transition: transform .12s ease, color .15s ease, background .15s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .bento-mbtn:hover { background: rgba(255, 255, 255, 0.08); }
+    .bento-mbtn:active { transform: scale(.88); }
+    .bento-mbtn.play {
+      width: 38px;
+      height: 38px;
+      background: #ffffff;
+      color: #0b0c10;
+      font-size: .95rem;
+    }
+    .bento-mbtn.liked { color: #7df2a6; }
+
+    /* Responsive: Dikey Tablet / Telefon Uyumu */
+    @media (max-width: 1020px) {
+      .bento-grid-top {
+        grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+      }
+      .bento-rhythm-card {
+        grid-column: 1 / -1;
+      }
+      .bento-grid-bottom {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .bento-right-stack {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    @media (max-width: 680px) {
+      .bento-grid-top,
+      .bento-right-stack {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .bento-topbar {
+        justify-content: space-between;
+      }
+      .bento-nav-pills {
+        order: 3;
+        width: 100%;
+        justify-content: space-between;
+      }
+      .bento-nav-btn { flex: 1; padding: 7px 8px; font-size: .72rem; }
+    }
   </style>
 </head>
 <body>
@@ -3502,6 +4409,9 @@
       <div class="settings-row">
         <label for="themePreset">Tema Seçimi</label>
         <select id="themePreset" class="theme-select">
+          <optgroup label="📊 Tablet Dashboard">
+            <option value="bento_dashboard">📊 Bento Dashboard (Tablet OLED)</option>
+          </optgroup>
           <optgroup label="🎨 Klasik Temalar">
             <option value="amoled">AMOLED Black (Saf Siyah)</option>
             <option value="obsidiangold">👑 Obsidian Gold (Siyah &amp; Altın)</option>
@@ -3644,6 +4554,174 @@
 
       <div class="settings-row">
         <button class="mini-action-btn danger" type="button" style="width:100%; padding:8px;" onclick="resetWeeklyTableToDefault()">🧹 Haftalık Çizelgeyi Boşalt / Sıfırla</button>
+      </div>
+    </section>
+
+    <!-- 📊 BENTO DASHBOARD (TABLET OLED TEMASI) -->
+    <section id="bentoDashboardRoot" class="bento-root" aria-label="Bento Dashboard">
+      <header class="bento-topbar">
+        <div class="bento-brand-group">
+          <div class="bento-logo">yks panel</div>
+          <div class="bento-datetime-pill" id="bentoLiveDateTime">Pazartesi · 00:00</div>
+        </div>
+        <div class="bento-nav-pills" role="tablist" aria-label="Dashboard sekmeleri">
+          <button type="button" class="bento-nav-btn active" id="bentoNavPanel" onclick="setBentoTab('panel')">Panel</button>
+          <button type="button" class="bento-nav-btn" id="bentoNavSchedule" onclick="setBentoTab('schedule')">Çizelge</button>
+          <button type="button" class="bento-nav-btn" id="bentoNavReport" onclick="openReportModal()">Rapor</button>
+          <button type="button" class="bento-nav-btn" id="bentoNavFocus" onclick="setBentoTab('focus')">Odak</button>
+        </div>
+        <div class="bento-top-actions">
+          <button type="button" class="bento-icon-btn" title="Tema & Görünüm" onclick="togglePanel('colorsPanel')">◉</button>
+          <button type="button" class="bento-icon-btn" title="Ayarlar & Şablonlar" onclick="togglePanel('settingsPanel')">⚙</button>
+          <button type="button" class="bento-new-week-btn" onclick="openNewWeekModal()">+ Yeni Hafta</button>
+        </div>
+      </header>
+
+      <div class="bento-grid-top">
+        <!-- 1. Hero Canlı Kronometre Kartı -->
+        <article class="bento-card bento-sw-card">
+          <div class="bento-card-head">
+            <button type="button" class="bento-lesson-pill" id="bentoActiveLessonPill" title="Takip edilen dersi değiştir" onclick="bentoCycleActiveLesson()">Çalışma Oturumu</button>
+            <div class="bento-phase-switch">
+              <button type="button" class="bento-phase-btn active" id="bentoPhaseOturum" onclick="bentoSetPhase('oturum')">Oturum</button>
+              <button type="button" class="bento-phase-btn" id="bentoPhaseMola" onclick="bentoSetPhase('mola')">Mola</button>
+              <button type="button" class="bento-phase-btn" id="bentoPhaseAuto" onclick="bentoSetPhase('auto')">Serbest</button>
+            </div>
+          </div>
+
+          <div class="bento-sw-main">
+            <div class="bento-sw-digits" id="bentoSwDisplay" title="Bulanıklaştır / Göster" onclick="this.classList.toggle('is-blurred')">00:00:00</div>
+            <div class="bento-status-pill paused" id="bentoSwStatusPill">
+              <span class="bento-status-dot"></span>
+              <span id="bentoSwStatusText">Hazır</span>
+            </div>
+          </div>
+
+          <div class="bento-session-track">
+            <div class="bento-session-fill" id="bentoSessionBarFill" style="width:0%"></div>
+          </div>
+          <div class="bento-session-caption" id="bentoSessionCaption">Program kontrol ediliyor…</div>
+
+          <div class="bento-sw-actions">
+            <button type="button" class="bento-act-btn yellow" id="bentoSwToggleBtn" onclick="toggleSw()">▶ Başlat</button>
+            <button type="button" class="bento-act-btn" id="bentoBreakToggleBtn" onclick="bentoToggleBreakBtn()">☕ Mola</button>
+            <button type="button" class="bento-act-btn mint" id="bentoCompleteTaskBtn" onclick="bentoCompleteActiveTask()">✓ Tamamla</button>
+            <button type="button" class="bento-act-btn icon-only" title="Kronometreyi sıfırla" onclick="resetSw()">↺</button>
+          </div>
+
+          <div class="bento-sw-footer">
+            <span>Bugün: <b id="bentoTodayDur">0 dk</b></span>
+            <span class="bento-sw-sep"></span>
+            <span>Görev: <b id="bentoTodayTaskRatio">0 / 0</b></span>
+            <span class="bento-sw-sep"></span>
+            <span>Hedef: <b id="bentoWeekGoalPct">%0</b></span>
+          </div>
+        </article>
+
+        <!-- 2. Bugünün Akışı (Canlı Oturum Zaman Çizelgesi) -->
+        <article class="bento-card bento-timeline-card">
+          <div class="bento-card-head">
+            <div style="display:flex; align-items:center; gap:7px;">
+              <span class="bento-card-title">Bugünün Akışı</span>
+              <select id="bentoDaySelect" class="bento-week-pill" style="outline:none; padding:2px 7px;" onchange="bentoOnDaySelectChange(this.value)" aria-label="Gün seçimi">
+                <option value="auto">Bugün</option>
+                <option value="0">Pzt</option>
+                <option value="1">Sal</option>
+                <option value="2">Çar</option>
+                <option value="3">Per</option>
+                <option value="4">Cum</option>
+                <option value="5">Cmt</option>
+                <option value="6">Paz</option>
+              </select>
+            </div>
+            <span class="bento-mint-badge" id="bentoTimelineRatioBadge">0/0 ✓</span>
+          </div>
+          <div class="bento-timeline-list" id="bentoTimelineList"></div>
+        </article>
+
+        <!-- 3. Haftalık Ritim (Taralı + Lavanta/Sarı Bar Grafik) -->
+        <article class="bento-card bento-rhythm-card">
+          <div class="bento-card-head">
+            <span class="bento-card-title">Haftalık Ritim</span>
+            <span class="bento-mint-badge" id="bentoRhythmPctBadge">↗ %0</span>
+          </div>
+          <div class="bento-rhythm-kpi" id="bentoRhythmTotalTime">0 dk</div>
+          <div class="bento-rhythm-sub" id="bentoRhythmSub">0 test çözüldü</div>
+          <div class="bento-bars-wrap" id="bentoRhythmBars"></div>
+        </article>
+      </div>
+
+      <div class="bento-grid-bottom">
+        <!-- 4. Gerçek Haftalık Çizelge Bento Matrisi -->
+        <article class="bento-card bento-table-card">
+          <div class="bento-card-head">
+            <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
+              <span class="bento-card-title">Haftalık Çizelge</span>
+              <button type="button" class="bento-week-pill" id="bentoWeekRangePill" onclick="setBentoTab('schedule'); if(typeof toggleWeekDrawer==='function') toggleWeekDrawer(true);">Bu Hafta</button>
+            </div>
+            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              <button type="button" class="bento-missed-pill empty" id="bentoMissedPillBtn" onclick="openMissedTasksModal()">🔄 Eksik Dağıt</button>
+              <button type="button" class="bento-quick-pill" onclick="openQuickDistModal()">⚡ Hızlı Plan</button>
+              <button type="button" class="bento-icon-btn" style="width:28px; height:28px; font-size:.76rem;" title="Tam düzenlenebilir çizelgeyi aç" onclick="setBentoTab('schedule')">↗</button>
+            </div>
+          </div>
+          <div class="bento-matrix-wrap">
+            <table class="bento-matrix">
+              <thead id="bentoMatrixHead"></thead>
+              <tbody id="bentoMatrixBody"></tbody>
+            </table>
+          </div>
+        </article>
+
+        <!-- 5. Sağ Alt Sütun: Ders Dengesi + Gömülü Spotify -->
+        <div class="bento-right-stack">
+          <article class="bento-card bento-balance-card">
+            <div class="bento-card-head">
+              <span class="bento-card-title">Ders Dengesi</span>
+              <span style="font-size:.66rem; color:#8e94a4; font-weight:650;" id="bentoBalanceSub">Haftalık</span>
+            </div>
+            <div class="bento-balance-row">
+              <div class="bento-balance-meta">
+                <span id="bentoBal1Label">TYT · 0/0 test</span>
+                <b id="bentoBal1Pct">%0</b>
+              </div>
+              <div class="bento-balance-track"><div class="bento-balance-fill tyt" id="bentoBal1Fill" style="width:0%"></div></div>
+            </div>
+            <div class="bento-balance-row">
+              <div class="bento-balance-meta">
+                <span id="bentoBal2Label">AYT · 0/0 test</span>
+                <b id="bentoBal2Pct">%0</b>
+              </div>
+              <div class="bento-balance-track"><div class="bento-balance-fill ayt" id="bentoBal2Fill" style="width:0%"></div></div>
+            </div>
+          </article>
+
+          <article class="bento-card bento-music-card">
+            <div class="bento-music-bg" id="bentoMusicBg"></div>
+            <div class="bento-music-inner">
+              <div class="bento-music-top">
+                <div class="bento-music-art" id="bentoMusicArt">🎵</div>
+                <div class="bento-music-meta">
+                  <div class="bento-music-title" id="bentoMusicTitle">Müzik Hazır</div>
+                  <div class="bento-music-artist" id="bentoMusicArtist">Spotify veya medya başlatın</div>
+                </div>
+                <button type="button" class="bento-music-device" id="bentoMusicDeviceBtn" onclick="bentoMusicDeviceClick()">🎧 Spotify</button>
+              </div>
+              <div class="bento-music-prog-track">
+                <div class="bento-music-prog-fill" id="bentoMusicProgFill"></div>
+              </div>
+              <div class="bento-music-controls">
+                <span style="width:32px;"></span>
+                <div class="bento-music-ctr-mid">
+                  <button type="button" class="bento-mbtn" title="Önceki" onclick="bentoMusicAction('prev')">⏮</button>
+                  <button type="button" class="bento-mbtn play" id="bentoMusicPlayBtn" title="Oynat / Duraklat" onclick="bentoMusicAction('play_pause')">▶</button>
+                  <button type="button" class="bento-mbtn" title="Sonraki" onclick="bentoMusicAction('next')">⏭</button>
+                </div>
+                <button type="button" class="bento-mbtn" id="bentoMusicLikeBtn" title="Beğen" onclick="bentoMusicAction('like')">♡</button>
+              </div>
+            </div>
+          </article>
+        </div>
       </div>
     </section>
 
@@ -4160,6 +5238,7 @@
     }
 
     const themePresets = {
+      bento_dashboard: { bg: "#050507", card: "#111216", inner: "#18191f", text: "#f4f5f8", muted: "#8e93a2", accent: "#d2b0ff", richBg: true },
       amoled: { bg: "#000000", card: "#080808", inner: "#030303", text: "#f5f5f5", muted: "#999999" },
       obsidiangold: { bg: "#070709", card: "#12110e", inner: "#0b0b0e", text: "#faf6eb", muted: "#a89f8a", accent: "#f5d061", richBg: true },
       aurora: { bg: "#040c14", card: "#0b1b2b", inner: "#071320", text: "#ecfeff", muted: "#8bb8c8", accent: "#2dd4bf", richBg: true },
@@ -4384,6 +5463,10 @@
         applyAccent(savedAcc, false);
       }
       syncDynamicThemeState(true);
+      if (validName === "bento_dashboard") {
+        if (!document.body.dataset.bentoTab) document.body.dataset.bentoTab = "panel";
+        if (typeof renderBentoDashboard === "function") renderBentoDashboard(true);
+      }
     }
     setInterval(() => syncDynamicThemeState(false), 60000);
     themePresetSelect.addEventListener("change", () => setTheme(themePresetSelect.value));
@@ -11781,6 +12864,668 @@
     updateScheduleEngine(true);
     initHistorySystem();
     setInterval(() => updateScheduleEngine(false), 1000);
+
+    /* =====================================================================
+       📊 BENTO DASHBOARD CANLI MOTORU (TABLET OLED TEMASI)
+       ===================================================================== */
+    let bentoLastMediaJson = "";
+    let bentoMediaState = null;
+    let bentoMediaSyncAtMs = 0;
+
+    function isBentoThemeActive() {
+      return document.body.dataset.theme === "bento_dashboard";
+    }
+
+    function formatBentoDuration(secTotal) {
+      const s = Math.max(0, Math.floor(Number(secTotal) || 0));
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      if (h > 0) return `${h} sa ${String(m).padStart(2, "0")} dk`;
+      return `${m} dk`;
+    }
+
+    function setBentoTab(tab) {
+      const valid = (tab === "schedule" || tab === "focus") ? tab : "panel";
+      document.body.dataset.bentoTab = valid;
+      const map = {
+        panel: document.getElementById("bentoNavPanel"),
+        schedule: document.getElementById("bentoNavSchedule"),
+        focus: document.getElementById("bentoNavFocus")
+      };
+      Object.keys(map).forEach(k => {
+        if (map[k]) map[k].classList.toggle("active", k === valid);
+      });
+      if (valid !== "schedule") {
+        renderBentoDashboard(true);
+      } else {
+        if (typeof initEditableTable === "function") initEditableTable();
+      }
+    }
+
+    function bentoSetPhase(phase) {
+      if (phase === "oturum") {
+        triggerToStudy();
+      } else if (phase === "mola") {
+        triggerToBreak();
+      } else {
+        manualPhaseOverride = null;
+        updateScheduleEngine(true);
+        showSaveNote("⏱️ Otomatik / Serbest akışa geçildi");
+      }
+      syncBentoFastTick();
+    }
+
+    function bentoToggleBreakBtn() {
+      if (manualPhaseOverride === "mola") {
+        triggerToStudy();
+      } else {
+        triggerToBreak();
+      }
+      syncBentoFastTick();
+    }
+
+    function bentoCycleActiveLesson() {
+      const sel = document.getElementById("swLessonSelect");
+      if (!sel || sel.options.length === 0) return;
+      const nextIdx = (sel.selectedIndex + 1) % sel.options.length;
+      sel.selectedIndex = nextIdx;
+      sel.dispatchEvent(new Event("change"));
+      syncBentoFastTick();
+      showSaveNote(`🎯 Kronometre dersi: ${getActiveStopwatchLessonName()}`);
+    }
+
+    function bentoOnDaySelectChange(val) {
+      const daySel = document.getElementById("daySelect");
+      if (daySel) {
+        daySel.value = val;
+        onDayOrTimeChange();
+      }
+      renderBentoDashboard(true);
+    }
+
+    function bentoCompleteActiveTask() {
+      const activeDay = getActiveDayIndex();
+      const now = new Date();
+      const curMin = now.getHours() * 60 + now.getMinutes();
+      let targetItem = null;
+      if (Array.isArray(dynamicSchedule)) {
+        targetItem = dynamicSchedule.find(it =>
+          it.type === "oturum" && !it.done &&
+          curMin >= (it.startM ?? timeToMinutes(it.start)) &&
+          curMin < (it.endM ?? timeToMinutes(it.end))
+        ) || dynamicSchedule.find(it => it.type === "oturum" && !it.done);
+      }
+      if (!targetItem) {
+        showSaveNote("🎉 Bugünkü tüm oturumlar tamamlandı!");
+        return;
+      }
+      const indices = Array.isArray(targetItem.allLessonIndices) && targetItem.allLessonIndices.length > 0
+        ? targetItem.allLessonIndices
+        : (typeof targetItem.lessonIdx === "number" ? [targetItem.lessonIdx] : []);
+      const pTypes = Array.isArray(targetItem.partTypes) ? targetItem.partTypes : [];
+      for (let i = 0; i < indices.length; i++) {
+        const lIdx = indices[i];
+        const pt = pTypes[i] || "full";
+        if (!isTaskPartDone(lIdx, activeDay, pt)) {
+          if (pt === "first" || pt === "rem") {
+            setTaskPartDone(lIdx, activeDay, pt, true, targetItem.start, targetItem.end);
+          } else {
+            setCellDone(lIdx, activeDay, true, targetItem.start, targetItem.end);
+          }
+          showSaveNote(`✓ ${getLessonName(lIdx)} tamamlandı!`);
+          renderBentoDashboard(true);
+          return;
+        }
+      }
+      showSaveNote("✓ Bu oturum zaten tamamlandı");
+    }
+
+    function bentoMusicAction(action) {
+      try {
+        if (window.AndroidApp && typeof window.AndroidApp.mediaAction === "function") {
+          window.AndroidApp.mediaAction(action);
+          setTimeout(syncBentoMusicCard, 280);
+          return;
+        }
+      } catch (e) {}
+      showSaveNote("🎵 Medya kontrolü Android uygulamasında aktif");
+    }
+
+    function bentoMusicDeviceClick() {
+      try {
+        if (window.AndroidApp) {
+          if (bentoMediaState && bentoMediaState.spotifyApiConnected && typeof window.AndroidApp.spotifyOpenDevicePicker === "function") {
+            window.AndroidApp.spotifyOpenDevicePicker();
+            return;
+          }
+          if (typeof window.AndroidApp.spotifyLogin === "function") {
+            window.AndroidApp.spotifyLogin();
+            return;
+          }
+        }
+      } catch (e) {}
+      togglePanel("settingsPanel");
+    }
+
+    function applyBentoMediaState(st) {
+      if (!st || typeof st !== "object") return;
+      bentoMediaState = st;
+      bentoMediaSyncAtMs = Date.now();
+      if (!isBentoThemeActive()) return;
+
+      const titleEl = document.getElementById("bentoMusicTitle");
+      const artistEl = document.getElementById("bentoMusicArtist");
+      const artEl = document.getElementById("bentoMusicArt");
+      const bgEl = document.getElementById("bentoMusicBg");
+      const devBtn = document.getElementById("bentoMusicDeviceBtn");
+      const playBtn = document.getElementById("bentoMusicPlayBtn");
+      const likeBtn = document.getElementById("bentoMusicLikeBtn");
+
+      const hasTrack = Boolean(st.hasSession && st.title);
+      if (titleEl) titleEl.textContent = hasTrack ? st.title : "Müzik Hazır";
+      if (artistEl) artistEl.textContent = hasTrack ? (st.artist || "Spotify") : (st.spotifyApiConnected ? "Spotify bağlı · Parça başlatın" : "Spotify veya medya başlatın");
+
+      const hasArt = Boolean(st.artDataUrl && st.artDataUrl.startsWith("data:image/"));
+      if (artEl) {
+        if (hasArt) {
+          const curImg = artEl.querySelector("img");
+          if (!curImg || curImg.src !== st.artDataUrl) {
+            artEl.innerHTML = `<img src="${st.artDataUrl}" alt="Albüm">`;
+          }
+        } else {
+          artEl.textContent = "🎵";
+        }
+      }
+      if (bgEl) {
+        if (hasArt) {
+          bgEl.style.backgroundImage = `url("${st.artDataUrl}")`;
+          bgEl.classList.add("has-art");
+        } else {
+          bgEl.style.backgroundImage = "";
+          bgEl.classList.remove("has-art");
+        }
+      }
+      if (devBtn) {
+        const cleanOut = String(st.outputLabel || "").replace(/(listening on|playing on|üzerinde|cihazında)/gi, "").trim();
+        if (st.headphoneConnected) {
+          devBtn.textContent = `🎧 ${cleanOut || "Kulaklık"}`;
+        } else if (st.remotePlayback) {
+          devBtn.textContent = `📱 ${cleanOut || st.remotePhoneName || "Telefonum"}`;
+        } else if (st.spotifyApiConnected) {
+          devBtn.textContent = `🎧 ${cleanOut || "Spotify"}`;
+        } else {
+          devBtn.textContent = "🎧 Spotify";
+        }
+      }
+      if (playBtn) playBtn.textContent = st.playing ? "⏸" : "▶";
+      if (likeBtn) {
+        likeBtn.textContent = st.liked ? "♥" : "♡";
+        likeBtn.classList.toggle("liked", Boolean(st.liked));
+      }
+      updateBentoMusicProgressOnly();
+    }
+
+    function updateBentoMusicProgressOnly() {
+      const fill = document.getElementById("bentoMusicProgFill");
+      if (!fill || !bentoMediaState) return;
+      const dur = Number(bentoMediaState.durationMs) || 0;
+      if (dur <= 0) {
+        fill.style.width = "0%";
+        return;
+      }
+      let pos = Number(bentoMediaState.positionMs) || 0;
+      if (bentoMediaState.playing && bentoMediaSyncAtMs > 0) {
+        pos += Math.max(0, Date.now() - bentoMediaSyncAtMs);
+      }
+      const pct = Math.max(0, Math.min(100, (pos / dur) * 100));
+      fill.style.width = `${pct.toFixed(1)}%`;
+    }
+
+    function syncBentoMusicCard() {
+      if (!isBentoThemeActive()) return;
+      try {
+        if (window.AndroidApp && typeof window.AndroidApp.getMediaState === "function") {
+          const raw = window.AndroidApp.getMediaState();
+          if (raw && raw !== bentoLastMediaJson) {
+            bentoLastMediaJson = raw;
+            applyBentoMediaState(JSON.parse(raw));
+            return;
+          }
+        }
+      } catch (e) {}
+      updateBentoMusicProgressOnly();
+    }
+
+    function syncBentoFastTick() {
+      if (!isBentoThemeActive()) return;
+      const now = new Date();
+      const gunler = ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"];
+      const hh = String(now.getHours()).padStart(2, "0");
+      const mm = String(now.getMinutes()).padStart(2, "0");
+      setTextIfChanged(document.getElementById("bentoLiveDateTime"), `${gunler[now.getDay()]} · ${hh}:${mm}`);
+
+      // Kronometre rakamları & durum
+      const h = String(Math.floor(swSec / 3600)).padStart(2, "0");
+      const m = String(Math.floor((swSec % 3600) / 60)).padStart(2, "0");
+      const s = String(swSec % 60).padStart(2, "0");
+      setTextIfChanged(document.getElementById("bentoSwDisplay"), `${h}:${m}:${s}`);
+
+      const running = Boolean(swInt);
+      const pill = document.getElementById("bentoSwStatusPill");
+      const stTxt = document.getElementById("bentoSwStatusText");
+      const swBtn = document.getElementById("bentoSwToggleBtn");
+      if (pill) pill.classList.toggle("paused", !running);
+      setTextIfChanged(stTxt, running ? "Çalışıyor" : (swSec > 0 ? "Duraklatıldı" : "Hazır"));
+      setTextIfChanged(swBtn, running ? "⏸ Durdur" : "▶ Başlat");
+
+      const brkBtn = document.getElementById("bentoBreakToggleBtn");
+      setTextIfChanged(brkBtn, manualPhaseOverride === "mola" ? "📖 Derse Geç" : "☕ Mola");
+
+      // Aktif ders + konu rozeti
+      const activeLessonName = typeof getActiveStopwatchLessonName === "function" ? getActiveStopwatchLessonName() : "Çalışma Oturumu";
+      let topicSuffix = "";
+      for (let i = 0; i < lessons.length; i++) {
+        if (getLessonName(i) === activeLessonName) {
+          const t = getLessonTopic(i);
+          if (t) topicSuffix = ` · ${t}`;
+          break;
+        }
+      }
+      setTextIfChanged(document.getElementById("bentoActiveLessonPill"), `${activeLessonName}${topicSuffix}`);
+
+      // Faz sekmesi & oturum geri sayım çubuğu
+      const currentMin = now.getHours() * 60 + now.getMinutes();
+      const currentTotalSec = currentMin * 60 + now.getSeconds();
+      let activeSlot = null;
+      if (Array.isArray(dynamicSchedule)) {
+        for (let i = 0; i < dynamicSchedule.length; i++) {
+          const sM = dynamicSchedule[i].startM ?? timeToMinutes(dynamicSchedule[i].start);
+          const eM = dynamicSchedule[i].endM ?? timeToMinutes(dynamicSchedule[i].end);
+          if (currentMin >= sM && currentMin < eM) { activeSlot = dynamicSchedule[i]; break; }
+        }
+      }
+
+      const phaseO = document.getElementById("bentoPhaseOturum");
+      const phaseM = document.getElementById("bentoPhaseMola");
+      const phaseA = document.getElementById("bentoPhaseAuto");
+      const isMolaNow = manualPhaseOverride === "mola" || (manualPhaseOverride !== "oturum" && activeSlot && (activeSlot.type === "mola" || activeSlot.type === "ders_araligi"));
+      const isOturumNow = manualPhaseOverride === "oturum" || (manualPhaseOverride !== "mola" && activeSlot && activeSlot.type === "oturum");
+      if (phaseO) phaseO.classList.toggle("active", Boolean(isOturumNow));
+      if (phaseM) phaseM.classList.toggle("active", Boolean(isMolaNow));
+      if (phaseA) phaseA.classList.toggle("active", !isOturumNow && !isMolaNow);
+
+      const barFill = document.getElementById("bentoSessionBarFill");
+      const captionEl = document.getElementById("bentoSessionCaption");
+      if (manualPhaseOverride === "mola") {
+        if (barFill) barFill.style.width = "100%";
+        setTextIfChanged(captionEl, "☕ Mola modu aktif · Hazır olduğunda derse geçebilirsin");
+      } else if (activeSlot) {
+        const sSec = (activeSlot.startM ?? timeToMinutes(activeSlot.start)) * 60;
+        const eSec = (activeSlot.endM ?? timeToMinutes(activeSlot.end)) * 60;
+        const span = Math.max(1, eSec - sSec);
+        const rem = Math.max(0, eSec - currentTotalSec);
+        const pct = Math.max(0, Math.min(100, ((currentTotalSec - sSec) / span) * 100));
+        if (barFill) barFill.style.width = `${pct.toFixed(1)}%`;
+        const rm = Math.floor(rem / 60);
+        const rs = String(rem % 60).padStart(2, "0");
+        const slotLabel = (activeSlot.type === "mola" || activeSlot.type === "ders_araligi")
+          ? `☕ ${activeSlot.name || "Mola"} bitmesine: ${rm} dk ${rs} sn`
+          : `${activeSlot.name || "Oturum"} bitmesine: ${rm} dk ${rs} sn`;
+        setTextIfChanged(captionEl, slotLabel);
+      } else {
+        if (barFill) barFill.style.width = "0%";
+        setTextIfChanged(captionEl, "Serbest çalışma · Plan dışı saat");
+      }
+
+      const activeDay = getActiveDayIndex();
+      const todaySec = Math.max(Number(dayStudySecMap[activeDay] || 0), swSec);
+      setTextIfChanged(document.getElementById("bentoTodayDur"), formatBentoDuration(todaySec));
+      syncBentoMusicCard();
+    }
+
+    function renderBentoDashboard(forceFull = false) {
+      if (!isBentoThemeActive()) return;
+      syncBentoFastTick();
+
+      const snap = typeof computeWeeklyReportSnapshot === "function" ? computeWeeklyReportSnapshot() : null;
+      if (!snap) return;
+
+      const activeDay = snap.activeDayIdx;
+      const shortDays = typeof getActiveWeekShortDays === "function" ? getActiveWeekShortDays() : ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
+      const todayStat = snap.dayStats[activeDay] || { dayDone: 0, dayTotal: 0 };
+      const doneClean = formatNumClean(todayStat.dayDone || 0);
+      const totalClean = formatNumClean(todayStat.dayTotal || 0);
+
+      setTextIfChanged(document.getElementById("bentoTodayTaskRatio"), `${doneClean} / ${totalClean}`);
+      setTextIfChanged(document.getElementById("bentoWeekGoalPct"), `%${snap.totalPct || 0}`);
+      setTextIfChanged(document.getElementById("bentoTimelineRatioBadge"), `${doneClean}/${totalClean} ✓`);
+
+      const bDaySel = document.getElementById("bentoDaySelect");
+      const mainDaySel = document.getElementById("daySelect");
+      if (bDaySel && mainDaySel && bDaySel.value !== mainDaySel.value) {
+        bDaySel.value = mainDaySel.value;
+      }
+
+      // 2. Bugünün Akışı Zaman Çizelgesi
+      const tlList = document.getElementById("bentoTimelineList");
+      if (tlList) {
+        tlList.innerHTML = "";
+        const now = new Date();
+        const curMin = now.getHours() * 60 + now.getMinutes();
+        const items = Array.isArray(dynamicSchedule) ? dynamicSchedule : [];
+        let firstUpcomingMarked = false;
+
+        if (items.length === 0) {
+          tlList.innerHTML = `<div style="padding:18px 10px; text-align:center; color:#7c8293; font-size:.74rem;">Bugün için planlanmış oturum yok · Hızlı Plan ile hemen ekleyebilirsin.</div>`;
+        } else {
+          items.forEach(item => {
+            const sM = item.startM ?? timeToMinutes(item.start);
+            const eM = item.endM ?? timeToMinutes(item.end);
+            const isActive = curMin >= sM && curMin < eM;
+            const isBreak = item.type === "mola" || item.type === "ders_araligi";
+
+            const row = document.createElement("div");
+            row.className = "bento-tl-row";
+
+            const timeEl = document.createElement("div");
+            timeEl.className = "bento-tl-time";
+            timeEl.textContent = item.start || "--:--";
+
+            const card = document.createElement("div");
+            card.className = "bento-tl-card"
+              + (isBreak ? " is-break" : "")
+              + (!isBreak && isActive ? " is-active" : "")
+              + (!isBreak && item.done ? " is-done" : "");
+
+            if (isBreak) {
+              const durMin = Math.max(1, eM - sM);
+              card.innerHTML = `<span class="bento-tl-sub" style="color:#9ba1b2;">${item.type === "mola" ? "☕" : "📚"} ${item.name || "Mola"} · ${durMin} dk</span>`;
+            } else {
+              const info = document.createElement("div");
+              info.className = "bento-tl-info";
+
+              const lessonList = Array.isArray(item.lessonNames) && item.lessonNames.length > 0
+                ? item.lessonNames.join(" + ")
+                : (item.lessonName || "");
+              const rawValsStr = Array.isArray(item.rawVals) && item.rawVals.length > 0
+                ? item.rawVals.filter(Boolean).join(" · ")
+                : (item.rawVal || "");
+
+              const nm = document.createElement("div");
+              nm.className = "bento-tl-name";
+              nm.textContent = lessonList ? `${item.name} · ${lessonList}` : (item.name || "Oturum");
+
+              const sub = document.createElement("div");
+              sub.className = "bento-tl-sub";
+              sub.textContent = rawValsStr || `${item.start}–${item.end}`;
+
+              info.append(nm, sub);
+
+              const statusEl = document.createElement("span");
+              if (item.done) {
+                statusEl.className = "bento-tl-status done";
+                statusEl.textContent = "✓";
+              } else if (isActive) {
+                statusEl.className = "bento-tl-status now";
+                statusEl.textContent = "Şimdi";
+              } else if (!firstUpcomingMarked && sM >= curMin) {
+                firstUpcomingMarked = true;
+                statusEl.className = "bento-tl-status";
+                statusEl.textContent = "Sırada";
+              } else {
+                statusEl.className = "bento-tl-status";
+                statusEl.textContent = "Bekliyor";
+              }
+
+              card.append(info, statusEl);
+              card.addEventListener("click", () => {
+                const indices = Array.isArray(item.allLessonIndices) && item.allLessonIndices.length > 0
+                  ? item.allLessonIndices
+                  : (typeof item.lessonIdx === "number" ? [item.lessonIdx] : []);
+                if (indices.length === 0) return;
+                const pTypes = Array.isArray(item.partTypes) ? item.partTypes : [];
+                const targetDone = !item.done;
+                indices.forEach((lIdx, idx) => {
+                  const pt = pTypes[idx] || "full";
+                  if (pt === "first" || pt === "rem") {
+                    setTaskPartDone(lIdx, activeDay, pt, targetDone, item.start, item.end);
+                  } else {
+                    setCellDone(lIdx, activeDay, targetDone, item.start, item.end);
+                  }
+                });
+                renderBentoDashboard(true);
+              });
+            }
+
+            row.append(timeEl, card);
+            tlList.appendChild(row);
+          });
+        }
+      }
+
+      // 3. Haftalık Ritim (7 Günlük Taralı + Lavanta/Sarı Bar Grafik)
+      setTextIfChanged(document.getElementById("bentoRhythmPctBadge"), `↗ %${snap.totalPct || 0}`);
+      const weekTotalSec = Math.max(snap.effectiveRealSwSec || 0, (snap.totalMinutesAll || 0) * 60);
+      setTextIfChanged(document.getElementById("bentoRhythmTotalTime"), formatBentoDuration(weekTotalSec));
+      const subParts = [];
+      if (snap.totalTests > 0 || snap.doneTests > 0) subParts.push(`${formatNumClean(snap.doneTests)} test çözüldü`);
+      if (snap.donePages > 0) subParts.push(`${formatNumClean(snap.donePages)} syf`);
+      if (subParts.length === 0) subParts.push(`${formatNumClean(snap.totalDoneAll)} / ${formatNumClean(snap.totalTasksAll)} görev tamamlandı`);
+      setTextIfChanged(document.getElementById("bentoRhythmSub"), subParts.join(" · "));
+
+      const barsWrap = document.getElementById("bentoRhythmBars");
+      if (barsWrap) {
+        barsWrap.innerHTML = "";
+        const maxDayMetric = Math.max(1, ...snap.dayStats.map(ds => Math.max(ds.dTests || 0, ds.dayTotal || 0)));
+        snap.dayStats.forEach((ds, idx) => {
+          const col = document.createElement("div");
+          col.className = "bento-bar-col" + (idx === activeDay ? " is-today" : "");
+          col.title = `${ds.shortLabel}: ${formatNumClean(ds.dayDone)}/${formatNumClean(ds.dayTotal)} görev (${formatNumClean(ds.dDoneTests)}/${formatNumClean(ds.dTests)} test)`;
+
+          const plannedVal = Math.max(ds.dTests || 0, ds.dayTotal || 0);
+          const doneVal = (ds.dTests > 0) ? (ds.dDoneTests || 0) : (ds.dayDone || 0);
+          const totalH = plannedVal > 0 ? Math.max(16, Math.round((plannedVal / maxDayMetric) * 96)) : 10;
+          const doneRatio = plannedVal > 0 ? Math.min(1, doneVal / plannedVal) : 0;
+          const doneH = Math.round(totalH * doneRatio);
+          const remH = Math.max(0, totalH - doneH);
+          const yellowH = Math.round(doneH * 0.45);
+          const lavH = Math.max(0, doneH - yellowH);
+
+          if (idx === activeDay) {
+            const floatTag = document.createElement("div");
+            floatTag.className = "bento-bar-float-tag";
+            floatTag.textContent = formatNumClean(doneVal > 0 ? doneVal : plannedVal);
+            col.appendChild(floatTag);
+          }
+
+          const track = document.createElement("div");
+          track.className = "bento-bar-track";
+          if (yellowH > 0) {
+            const ySeg = document.createElement("div");
+            ySeg.className = "bento-bar-seg-yellow";
+            ySeg.style.height = `${yellowH}%`;
+            track.appendChild(ySeg);
+          }
+          if (lavH > 0) {
+            const lSeg = document.createElement("div");
+            lSeg.className = "bento-bar-seg-lavender";
+            lSeg.style.height = `${lavH}%`;
+            track.appendChild(lSeg);
+          }
+          if (remH > 0) {
+            const hSeg = document.createElement("div");
+            hSeg.className = "bento-bar-seg-hatched";
+            hSeg.style.height = `${remH}%`;
+            track.appendChild(hSeg);
+          }
+
+          const lbl = document.createElement("div");
+          lbl.className = "bento-bar-lbl";
+          lbl.textContent = ds.shortLabel || shortDays[idx];
+
+          col.append(track, lbl);
+          col.addEventListener("click", () => bentoOnDaySelectChange(String(idx)));
+          barsWrap.appendChild(col);
+        });
+      }
+
+      // 4. Haftalık Çizelge Bento Matrisi
+      const weekPill = document.getElementById("bentoWeekRangePill");
+      if (weekPill) setTextIfChanged(weekPill, snap.label || "Bu Hafta");
+
+      const missedList = typeof getMissedTasksFromPastDays === "function" ? getMissedTasksFromPastDays(activeDay) : [];
+      const missedBtn = document.getElementById("bentoMissedPillBtn");
+      if (missedBtn) {
+        missedBtn.classList.toggle("empty", missedList.length === 0);
+        missedBtn.textContent = missedList.length > 0 ? `🔄 Eksik Dağıt (${missedList.length})` : "🔄 Eksik Yok";
+      }
+
+      const mHead = document.getElementById("bentoMatrixHead");
+      const mBody = document.getElementById("bentoMatrixBody");
+      if (mHead && mBody) {
+        let headHtml = "<tr><th></th>";
+        for (let d = 0; d < 7; d++) {
+          headHtml += `<th class="${d === activeDay ? "is-today-col" : ""}">${shortDays[d]}</th>`;
+        }
+        headHtml += "</tr>";
+        mHead.innerHTML = headHtml;
+
+        mBody.innerHTML = "";
+        lessons.forEach((_, lIdx) => {
+          const tr = document.createElement("tr");
+          const nameTd = document.createElement("td");
+          nameTd.className = "bento-lesson-cell";
+          nameTd.textContent = getLessonName(lIdx);
+          nameTd.title = getLessonTopic(lIdx) ? `${getLessonName(lIdx)} — ${getLessonTopic(lIdx)}` : getLessonName(lIdx);
+          tr.appendChild(nameTd);
+
+          for (let d = 0; d < 7; d++) {
+            const td = document.createElement("td");
+            if (d === activeDay) td.className = "is-today-col";
+            const cellKey = `${d}_${lIdx}`;
+            const rawVal = (getCellValue(lIdx, d) || "").trim();
+            const done = isCellDone(lIdx, d);
+            const distInfo = distributedMissedMap[cellKey];
+            const splitInfo = splitTasksMap[cellKey];
+            const distResolved = Boolean(distInfo && !done && typeof isDistributedSourceCompleted === "function" && isDistributedSourceCompleted(lIdx, d, distInfo));
+            const isSplitDist = Boolean(distInfo && distInfo.partState === "first_only" && splitInfo && !done);
+            const isDistPending = Boolean(distInfo && !done && !isSplitDist && !distResolved);
+            const showAsDone = Boolean(done || distResolved);
+
+            const chip = document.createElement("button");
+            chip.type = "button";
+            if (!rawVal || rawVal === "-") {
+              chip.className = "bento-cell-chip empty-dash";
+              chip.textContent = "·";
+              chip.disabled = true;
+            } else if (isSplitDist) {
+              const remDone = Boolean(splitInfo.remDone);
+              chip.className = "bento-cell-chip " + (remDone ? "done" : (distResolved ? "" : "dist"));
+              chip.textContent = `${splitInfo.remVal || rawVal}${remDone ? " ✓" : ""}`;
+              chip.title = `Sol: ${splitInfo.firstVal} (${distResolved ? "✓" : "↪"}) · Sağ: ${splitInfo.remVal}`;
+              chip.addEventListener("click", () => {
+                setTaskPartDone(lIdx, d, "rem", !remDone, "09:00", "11:00");
+                renderBentoDashboard(true);
+              });
+            } else {
+              chip.className = "bento-cell-chip" + (showAsDone ? " done" : (isDistPending ? " dist" : ""));
+              const shortText = rawVal.replace(/Fas-5 sayfa/gi, "5 Syf").replace(/Konu-1 test/gi, "K-1T");
+              chip.textContent = showAsDone ? `${shortText} ✓` : (isDistPending ? `${shortText} ↪` : shortText);
+              chip.title = `${getLessonName(lIdx)} (${shortDays[d]}): ${rawVal}`;
+              chip.addEventListener("click", () => {
+                if (!done && distResolved) {
+                  showSaveNote(`✓ Bu eksik zaten (${distInfo.targetLabels || "hedef günde"}) çözüldü`);
+                  return;
+                }
+                if (distInfo && !distResolved && typeof subtractDistributedTransfers === "function") {
+                  subtractDistributedTransfers(lIdx, d, { syncDom: false });
+                }
+                setCellDone(lIdx, d, !done, "09:00", "11:00");
+                renderBentoDashboard(true);
+              });
+            }
+            td.appendChild(chip);
+            tr.appendChild(td);
+          }
+          mBody.appendChild(tr);
+        });
+      }
+
+      // 5. Ders Dengesi (TYT vs AYT)
+      let tytDone = 0, tytTot = 0, aytDone = 0, aytTot = 0;
+      const aytRe = /\b(ayt|fiz|kim|biy|edeb|tar\s*2|coğ\s*2|cog\s*2)\b/i;
+      snap.lessonStats.forEach(ls => {
+        const useTests = (ls.totalTests || 0) > 0;
+        const tot = useTests ? ls.totalTests : ls.total;
+        const dn = useTests ? ls.doneTests : ls.done;
+        if (aytRe.test(ls.name || "")) {
+          aytTot += tot; aytDone += dn;
+        } else {
+          tytTot += tot; tytDone += dn;
+        }
+      });
+      if (tytTot > 0 || aytTot > 0) {
+        const p1 = tytTot > 0 ? Math.round((tytDone / tytTot) * 100) : 0;
+        const p2 = aytTot > 0 ? Math.round((aytDone / aytTot) * 100) : 0;
+        setTextIfChanged(document.getElementById("bentoBal1Label"), `TYT · ${formatNumClean(tytDone)}/${formatNumClean(tytTot)}`);
+        setTextIfChanged(document.getElementById("bentoBal1Pct"), `%${p1}`);
+        const f1 = document.getElementById("bentoBal1Fill");
+        if (f1) f1.style.width = `${p1}%`;
+
+        setTextIfChanged(document.getElementById("bentoBal2Label"), `AYT · ${formatNumClean(aytDone)}/${formatNumClean(aytTot)}`);
+        setTextIfChanged(document.getElementById("bentoBal2Pct"), `%${p2}`);
+        const f2 = document.getElementById("bentoBal2Fill");
+        if (f2) f2.style.width = `${p2}%`;
+      } else {
+        setTextIfChanged(document.getElementById("bentoBal1Label"), "TYT · 0/0");
+        setTextIfChanged(document.getElementById("bentoBal1Pct"), "%0");
+        setTextIfChanged(document.getElementById("bentoBal2Label"), "AYT · 0/0");
+        setTextIfChanged(document.getElementById("bentoBal2Pct"), "%0");
+      }
+    }
+
+    // Mevcut fonksiyonlara sıfır çakışmalı reaktif Bento kancaları
+    (function hookBentoReactiveUpdates() {
+      const wrapAfter = (fnName, afterFn) => {
+        if (typeof window[fnName] === "function") {
+          const orig = window[fnName];
+          window[fnName] = function() {
+            const res = orig.apply(this, arguments);
+            try { afterFn(); } catch (e) {}
+            return res;
+          };
+        }
+      };
+      wrapAfter("renderSw", () => syncBentoFastTick());
+      wrapAfter("startSw", () => syncBentoFastTick());
+      wrapAfter("stopSw", () => syncBentoFastTick());
+      wrapAfter("updateScheduleEngine", () => syncBentoFastTick());
+      wrapAfter("initEditableTable", () => renderBentoDashboard(false));
+      wrapAfter("buildDailySessions", () => renderBentoDashboard(false));
+
+      // Media güncelleme kancası (android_bridge.js yüklendikten sonra da yakalar)
+      setTimeout(() => {
+        if (typeof window.__yksOnMediaUpdate === "function" && !window.__yksOnMediaUpdate.__bentoWrapped) {
+          const origMedia = window.__yksOnMediaUpdate;
+          const wrapped = function(jsonStr) {
+            const r = origMedia.apply(this, arguments);
+            try {
+              if (jsonStr) {
+                bentoLastMediaJson = jsonStr;
+                applyBentoMediaState(JSON.parse(jsonStr));
+              }
+            } catch (e) {}
+            return r;
+          };
+          wrapped.__bentoWrapped = true;
+          window.__yksOnMediaUpdate = wrapped;
+        }
+        if (isBentoThemeActive()) {
+          if (!document.body.dataset.bentoTab) document.body.dataset.bentoTab = "panel";
+          renderBentoDashboard(true);
+        }
+      }, 650);
+    })();
   </script>
 </body>
 </html>
