@@ -4330,38 +4330,106 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0 6px;
+      gap: 6px;
+      padding: 2px 4px 0;
     }
     .bento-music-ctr-mid {
       display: flex;
       align-items: center;
-      gap: 18px;
+      gap: 16px;
       margin: 0 auto;
     }
     .bento-mbtn {
-      width: 36px;
-      height: 36px;
+      width: 38px;
+      height: 38px;
       border-radius: 999px;
       border: 0;
       background: transparent;
-      color: #f4f5f8;
-      font-size: 1.15rem;
+      color: rgba(244, 246, 252, 0.92);
       cursor: pointer;
-      display: inline-grid;
-      place-items: center;
-      transition: transform .12s ease, color .15s ease, background .15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      padding: 0;
+      transition: transform .14s cubic-bezier(0.22, 1, 0.36, 1), color .18s ease, background .18s ease, box-shadow .2s ease;
       -webkit-tap-highlight-color: transparent;
     }
-    .bento-mbtn:hover { background: rgba(255, 255, 255, 0.08); }
-    .bento-mbtn:active { transform: scale(.88); }
+    .bento-mbtn svg {
+      width: 21px;
+      height: 21px;
+      display: block;
+      pointer-events: none;
+    }
+    .bento-mbtn:hover { background: rgba(255, 255, 255, 0.10); color: #ffffff; }
+    .bento-mbtn:active { transform: scale(.86); }
+    .bento-mbtn.aux {
+      width: 36px;
+      height: 36px;
+      color: rgba(232, 236, 246, 0.68);
+    }
+    .bento-mbtn.aux svg {
+      width: 19px;
+      height: 19px;
+    }
+    .bento-mbtn.aux.active {
+      color: #1ed760;
+    }
+    .bento-mbtn.aux.active::after {
+      content: "";
+      position: absolute;
+      bottom: 2px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 4px;
+      height: 4px;
+      border-radius: 999px;
+      background: #1ed760;
+      box-shadow: 0 0 6px rgba(30, 215, 96, 0.7);
+    }
     .bento-mbtn.play {
-      width: 44px;
-      height: 44px;
+      width: 48px;
+      height: 48px;
       background: #ffffff;
       color: #0b0c10;
-      font-size: 1.08rem;
+      box-shadow: 0 6px 20px rgba(255, 255, 255, 0.22), 0 0 24px rgba(30, 215, 96, 0.16);
     }
-    .bento-mbtn.liked { color: #7df2a6; }
+    .bento-mbtn.play:hover {
+      background: #f5f7ff;
+      color: #0b0c10;
+      transform: scale(1.05);
+      box-shadow: 0 8px 24px rgba(255, 255, 255, 0.30), 0 0 28px rgba(30, 215, 96, 0.24);
+    }
+    .bento-mbtn.play:active { transform: scale(.90); }
+    .bento-mbtn.play svg {
+      width: 22px;
+      height: 22px;
+    }
+    .bento-mbtn.play.is-play svg {
+      transform: translateX(1.2px);
+    }
+    .bento-mbtn.like-btn {
+      width: 38px;
+      height: 38px;
+      color: rgba(236, 240, 250, 0.74);
+    }
+    .bento-mbtn.like-btn svg {
+      width: 21px;
+      height: 21px;
+      transition: transform .22s cubic-bezier(0.22, 1, 0.36, 1), filter .2s ease;
+    }
+    .bento-mbtn.like-btn.liked {
+      color: #1ed760;
+    }
+    .bento-mbtn.like-btn.liked svg {
+      filter: drop-shadow(0 0 8px rgba(30, 215, 96, 0.50));
+      animation: bentoLikePop .32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes bentoLikePop {
+      0% { transform: scale(0.75); }
+      55% { transform: scale(1.24); }
+      100% { transform: scale(1); }
+    }
 
     /* Responsive: Dikey Tablet / Telefon Uyumu */
     @media (max-width: 1020px) {
@@ -4869,7 +4937,7 @@
             <div class="bento-music-bg" id="bentoMusicBg"></div>
             <div class="bento-music-inner">
               <div class="bento-music-top">
-                <div class="bento-music-art" id="bentoMusicArt">🎵</div>
+                <div class="bento-music-art" id="bentoMusicArt"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
                 <div class="bento-music-meta">
                   <div style="display:flex; align-items:center; min-width:0;">
                     <div class="bento-music-title" id="bentoMusicTitle">Müzik Hazır</div>
@@ -4883,13 +4951,13 @@
                 <div class="bento-music-prog-fill" id="bentoMusicProgFill"></div>
               </div>
               <div class="bento-music-controls">
-                <span style="width:32px;"></span>
+                <button type="button" class="bento-mbtn aux" id="bentoMusicShuffleBtn" title="Karışık Çal" aria-label="Karışık Çal" onclick="bentoMusicAction('shuffle')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg></button>
                 <div class="bento-music-ctr-mid">
-                  <button type="button" class="bento-mbtn" title="Önceki" onclick="bentoMusicAction('prev')">⏮</button>
-                  <button type="button" class="bento-mbtn play" id="bentoMusicPlayBtn" title="Oynat / Duraklat" onclick="bentoMusicAction('play_pause')">▶</button>
-                  <button type="button" class="bento-mbtn" title="Sonraki" onclick="bentoMusicAction('next')">⏭</button>
+                  <button type="button" class="bento-mbtn" title="Önceki" aria-label="Önceki" onclick="bentoMusicAction('prev')"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="5" width="2.6" height="14" rx="1.1"/><path d="M18.8 5.4a1.1 1.1 0 0 1 1.2 1v11.2a1.1 1.1 0 0 1-1.7.92L9.2 12.92a1.1 1.1 0 0 1 0-1.84l9.1-5.6a1.1 1.1 0 0 1 .5-.08z"/></svg></button>
+                  <button type="button" class="bento-mbtn play is-play" id="bentoMusicPlayBtn" data-icon="play" title="Oynat / Duraklat" aria-label="Oynat / Duraklat" onclick="bentoMusicAction('play_pause')"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7.2 4.8a1.2 1.2 0 0 1 1.85-.98l10.6 7.1a1.2 1.2 0 0 1 0 2l-10.6 7.1A1.2 1.2 0 0 1 7.2 19.04V4.8z"/></svg></button>
+                  <button type="button" class="bento-mbtn" title="Sonraki" aria-label="Sonraki" onclick="bentoMusicAction('next')"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="17.4" y="5" width="2.6" height="14" rx="1.1"/><path d="M5.2 5.4a1.1 1.1 0 0 0-1.2 1v11.2a1.1 1.1 0 0 0 1.7.92l9.1-5.6a1.1 1.1 0 0 0 0-1.84l-9.1-5.6a1.1 1.1 0 0 0-.5-.08z"/></svg></button>
                 </div>
-                <button type="button" class="bento-mbtn" id="bentoMusicLikeBtn" title="Beğen" onclick="bentoMusicAction('like')">♡</button>
+                <button type="button" class="bento-mbtn like-btn" id="bentoMusicLikeBtn" data-icon="unlike" title="Beğen" aria-label="Beğen" onclick="bentoMusicAction('like')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.4l-1.35-1.23C5.4 14.42 2.2 11.52 2.2 7.95 2.2 5.05 4.48 2.8 7.35 2.8c1.66 0 3.26.78 4.65 2.1 1.39-1.32 2.99-2.1 4.65-2.1 2.87 0 5.15 2.25 5.15 5.15 0 3.57-3.2 6.47-8.45 11.23L12 20.4z"/></svg></button>
               </div>
             </div>
           </article>
@@ -13183,11 +13251,29 @@
       showSaveNote("✓ Bu oturum zaten tamamlandı");
     }
 
+    var BENTO_SVG = {
+      note: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>`,
+      play: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7.2 4.8a1.2 1.2 0 0 1 1.85-.98l10.6 7.1a1.2 1.2 0 0 1 0 2l-10.6 7.1A1.2 1.2 0 0 1 7.2 19.04V4.8z"/></svg>`,
+      pause: `<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4.6" width="4.4" height="14.8" rx="1.6"/><rect x="13.6" y="4.6" width="4.4" height="14.8" rx="1.6"/></svg>`,
+      heartOutline: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.4l-1.35-1.23C5.4 14.42 2.2 11.52 2.2 7.95 2.2 5.05 4.48 2.8 7.35 2.8c1.66 0 3.26.78 4.65 2.1 1.39-1.32 2.99-2.1 4.65-2.1 2.87 0 5.15 2.25 5.15 5.15 0 3.57-3.2 6.47-8.45 11.23L12 20.4z"/></svg>`,
+      heartFilled: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.8l-1.4-1.28C5.2 14.62 2 11.68 2 8.02 2 5.02 4.36 2.7 7.35 2.7c1.7 0 3.33.8 4.65 2.14 1.32-1.34 2.95-2.14 4.65-2.14 2.99 0 5.35 2.32 5.35 5.32 0 3.66-3.2 6.6-8.6 11.5L12 20.8z"/></svg>`
+    };
+
     function bentoMusicAction(action) {
       try {
         if (window.AndroidApp && typeof window.AndroidApp.mediaAction === "function") {
+          // Anlık tepki için iyimser buton durumu
+          if (bentoMediaState) {
+            if (action === "play_pause") {
+              applyBentoMediaState({ ...bentoMediaState, playing: !bentoMediaState.playing });
+            } else if (action === "like") {
+              applyBentoMediaState({ ...bentoMediaState, liked: !bentoMediaState.liked });
+            } else if (action === "shuffle") {
+              applyBentoMediaState({ ...bentoMediaState, shuffleActive: !bentoMediaState.shuffleActive });
+            }
+          }
           window.AndroidApp.mediaAction(action);
-          setTimeout(syncBentoMusicCard, 280);
+          setTimeout(syncBentoMusicCard, 320);
           return;
         }
       } catch (e) {}
@@ -13227,6 +13313,7 @@
       const devBtn = document.getElementById("bentoMusicDeviceBtn");
       const playBtn = document.getElementById("bentoMusicPlayBtn");
       const likeBtn = document.getElementById("bentoMusicLikeBtn");
+      const shuffleBtn = document.getElementById("bentoMusicShuffleBtn");
 
       const hasTrack = Boolean(st.hasSession && st.title);
       const trackKey = hasTrack ? `${String(st.title || "").trim()}|${String(st.artist || "").trim()}` : "";
@@ -13266,7 +13353,7 @@
             }
             img.src = effectiveArt;
           } else {
-            artEl.textContent = "🎵";
+            artEl.innerHTML = BENTO_SVG.note;
           }
         }
         if (bgEl) {
@@ -13294,10 +13381,25 @@
       }
       const musicCard = document.getElementById("bentoMusicCard");
       if (musicCard) musicCard.classList.toggle("is-playing", Boolean(st.playing && hasTrack));
-      if (playBtn) setTextIfChanged(playBtn, st.playing ? "⏸" : "▶");
+      if (playBtn) {
+        const wantPlayKey = st.playing ? "pause" : "play";
+        if (playBtn.dataset.icon !== wantPlayKey) {
+          playBtn.dataset.icon = wantPlayKey;
+          playBtn.innerHTML = st.playing ? BENTO_SVG.pause : BENTO_SVG.play;
+        }
+        playBtn.classList.toggle("is-play", !st.playing);
+      }
       if (likeBtn) {
-        setTextIfChanged(likeBtn, st.liked ? "♥" : "♡");
-        likeBtn.classList.toggle("liked", Boolean(st.liked));
+        const isLiked = Boolean(st.liked);
+        const wantLikeKey = isLiked ? "liked" : "unlike";
+        if (likeBtn.dataset.icon !== wantLikeKey) {
+          likeBtn.dataset.icon = wantLikeKey;
+          likeBtn.innerHTML = isLiked ? BENTO_SVG.heartFilled : BENTO_SVG.heartOutline;
+        }
+        likeBtn.classList.toggle("liked", isLiked);
+      }
+      if (shuffleBtn) {
+        shuffleBtn.classList.toggle("active", Boolean(st.shuffleActive));
       }
       updateBentoMusicProgressOnly();
     }
@@ -13419,7 +13521,14 @@
       const activeDay = getActiveDayIndex();
       const todaySec = Math.max(Number(dayStudySecMap[activeDay] || 0), swSec);
       setTextIfChanged(document.getElementById("bentoTodayDur"), formatBentoDuration(todaySec));
+      setTextIfChanged(document.getElementById("bentoRhythmTotalTime"), formatBentoDuration(getBentoWeeklyRealSec()));
       syncBentoMusicCard();
+    }
+
+    function getBentoWeeklyRealSec() {
+      const lessonSum = Object.values(lessonStudySecMap || {}).reduce((acc, v) => acc + (Number(v) || 0), 0);
+      const daySum = Object.values(dayStudySecMap || {}).reduce((acc, v) => acc + (Number(v) || 0), 0);
+      return Math.max(lessonSum, daySum, Number(swSec) || 0);
     }
 
     function renderBentoDashboard(forceFull = false) {
@@ -13542,9 +13651,9 @@
         }
       }
 
-      // 3. Haftalık Ritim (7 Günlük Taralı + Lavanta/Sarı Bar Grafik)
+      // 3. Haftalık İlerleme (Gerçek Kronometre Süresi + 7 Günlük Bar Grafik)
       setTextIfChanged(document.getElementById("bentoRhythmPctBadge"), `↗ %${snap.totalPct || 0}`);
-      const weekTotalSec = Math.max(snap.effectiveRealSwSec || 0, (snap.totalMinutesAll || 0) * 60);
+      const weekTotalSec = getBentoWeeklyRealSec();
       setTextIfChanged(document.getElementById("bentoRhythmTotalTime"), formatBentoDuration(weekTotalSec));
       const subParts = [];
       if (snap.totalTests > 0 || snap.doneTests > 0) subParts.push(`${formatNumClean(snap.doneTests)} test çözüldü`);
