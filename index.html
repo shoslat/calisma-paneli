@@ -3793,8 +3793,9 @@
     .bento-session-fill {
       height: 100%;
       border-radius: 999px;
-      background: linear-gradient(90deg, #d2b0ff 0%, #fde278 100%);
-      transition: width .6s ease;
+      background: #d2b0ff;
+      box-shadow: 0 0 10px rgba(210, 176, 255, 0.32);
+      transition: width .8s linear;
     }
     .bento-session-caption {
       font-size: .72rem;
@@ -4624,13 +4625,6 @@
     .bento-sw-card > * { position: relative; z-index: 1; }
     .bento-status-pill:not(.paused) .bento-status-dot {
       animation: bentoDotPulse 1.8s ease-in-out infinite;
-    }
-    .bento-session-fill {
-      background: linear-gradient(90deg, #d2b0ff 0%, #fde278 48%, #7df2a6 78%, #d2b0ff 100%);
-      background-size: 220% 100%;
-    }
-    .bento-sw-card.is-running .bento-session-fill {
-      animation: bentoShimmer 4.5s linear infinite;
     }
 
     /* Aktif oturum satırı yumuşak halo */
@@ -13559,25 +13553,31 @@
 
       const barFill = document.getElementById("bentoSessionBarFill");
       const captionEl = document.getElementById("bentoSessionCaption");
-      if (manualPhaseOverride === "mola") {
-        if (barFill) barFill.style.width = "100%";
-        setTextIfChanged(captionEl, "☕ Mola modu aktif · Hazır olduğunda derse geçebilirsin");
-      } else if (activeSlot) {
+      if (activeSlot) {
         const sSec = (activeSlot.startM ?? timeToMinutes(activeSlot.start)) * 60;
         const eSec = (activeSlot.endM ?? timeToMinutes(activeSlot.end)) * 60;
         const span = Math.max(1, eSec - sSec);
         const rem = Math.max(0, eSec - currentTotalSec);
         const pct = Math.max(0, Math.min(100, ((currentTotalSec - sSec) / span) * 100));
-        if (barFill) barFill.style.width = `${pct.toFixed(1)}%`;
+        if (barFill) barFill.style.width = `${pct.toFixed(2)}%`;
         const rm = Math.floor(rem / 60);
         const rs = String(rem % 60).padStart(2, "0");
-        const slotLabel = (activeSlot.type === "mola" || activeSlot.type === "ders_araligi")
-          ? `☕ ${activeSlot.name || "Mola"} bitmesine: ${rm} dk ${rs} sn`
-          : `${activeSlot.name || "Oturum"} bitmesine: ${rm} dk ${rs} sn`;
-        setTextIfChanged(captionEl, slotLabel);
+        const pctInt = Math.round(pct);
+        if (manualPhaseOverride === "mola") {
+          setTextIfChanged(captionEl, `☕ Mola modu aktif · ${activeSlot.name || "Oturum"} %${pctInt}`);
+        } else {
+          const slotLabel = (activeSlot.type === "mola" || activeSlot.type === "ders_araligi")
+            ? `☕ ${activeSlot.name || "Mola"} bitmesine: ${rm} dk ${rs} sn · %${pctInt}`
+            : `${activeSlot.name || "Oturum"} bitmesine: ${rm} dk ${rs} sn · %${pctInt}`;
+          setTextIfChanged(captionEl, slotLabel);
+        }
       } else {
         if (barFill) barFill.style.width = "0%";
-        setTextIfChanged(captionEl, "Serbest çalışma · Plan dışı saat");
+        if (manualPhaseOverride === "mola") {
+          setTextIfChanged(captionEl, "☕ Mola modu aktif · Hazır olduğunda derse geçebilirsin");
+        } else {
+          setTextIfChanged(captionEl, "Serbest çalışma · Plan dışı saat");
+        }
       }
 
       const activeDay = getActiveDayIndex();
