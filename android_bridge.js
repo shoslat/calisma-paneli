@@ -2108,6 +2108,10 @@
         const s = parseFloat(ch.dataset.scale);
         ch.classList.toggle("active", Math.abs(s - flScale) < 0.06);
       });
+      const flTheme = info.floatStopwatchTheme === "classic" ? "classic" : "bento";
+      document.querySelectorAll(".js-float-sw-theme-chip").forEach(ch => {
+        ch.classList.toggle("active", ch.dataset.theme === flTheme);
+      });
 
       const csBadge = document.getElementById("yksCloudSyncBadge");
       const csChk = document.getElementById("yksCloudSyncChk");
@@ -2299,6 +2303,13 @@
           <span>Kronometre çalışırken başka uygulamaya geçince otomatik aç</span>
         </label>
         <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; font-size:.64rem; color:var(--text); font-weight:700;">
+          <span>🎨 PiP Teması</span>
+          <div class="yks-size-presets">
+            <button type="button" class="yks-size-chip js-float-sw-theme-chip active" data-theme="bento">Bento OLED</button>
+            <button type="button" class="yks-size-chip js-float-sw-theme-chip" data-theme="classic">Klasik</button>
+          </div>
+        </div>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; font-size:.64rem; color:var(--text); font-weight:700;">
           <span>📐 Boyut (<span id="yksFloatSwScalePct">100%</span>)</span>
           <div class="yks-size-presets">
             <button type="button" class="yks-size-chip js-float-sw-chip" data-scale="0.75">S</button>
@@ -2450,6 +2461,18 @@
     document.querySelectorAll(".js-float-sw-chip").forEach(ch => {
       ch.addEventListener("click", () => {
         applyFloatSwScaleFromUi(parseFloat(ch.dataset.scale));
+      });
+    });
+    document.querySelectorAll(".js-float-sw-theme-chip").forEach(ch => {
+      ch.addEventListener("click", () => {
+        const th = ch.dataset.theme === "classic" ? "classic" : "bento";
+        document.querySelectorAll(".js-float-sw-theme-chip").forEach(el => {
+          el.classList.toggle("active", el.dataset.theme === th);
+        });
+        if (typeof window.AndroidApp.setFloatStopwatchTheme === "function") {
+          window.AndroidApp.setFloatStopwatchTheme(th);
+        }
+        refreshOtaPanelUI(th === "bento" ? "✨ Yüzen kronometre: Bento OLED teması aktif" : "Yüzen kronometre: Klasik tema aktif", false);
       });
     });
     document.getElementById("yksFloatSwOpenBtn").addEventListener("click", () => {
