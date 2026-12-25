@@ -4316,67 +4316,74 @@
       z-index: 1;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 8px;
       height: 100%;
       justify-content: space-between;
     }
     .bento-music-top {
       display: flex;
       align-items: center;
-      gap: 14px;
+      gap: 11px;
       min-width: 0;
     }
     .bento-music-art {
-      width: 68px;
-      height: 68px;
-      border-radius: 16px;
+      width: 56px;
+      height: 56px;
+      min-width: 56px;
+      min-height: 56px;
+      max-width: 56px;
+      max-height: 56px;
+      aspect-ratio: 1 / 1;
+      border-radius: 13px;
       background: #1d2029;
       border: 1px solid rgba(255, 255, 255, 0.16);
-      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.48);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
       flex-shrink: 0;
       overflow: hidden;
-      display: grid;
-      place-items: center;
-      font-size: 1.4rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
     }
     .bento-music-art img {
       width: 100%;
       height: 100%;
       object-fit: cover;
+      object-position: center;
       display: block;
+      border-radius: inherit;
     }
     .bento-music-meta {
       flex: 1;
       min-width: 0;
       display: flex;
       flex-direction: column;
-      gap: 3px;
+      gap: 2px;
     }
     .bento-music-eyebrow {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 6px;
       min-width: 0;
-      margin-bottom: 1px;
     }
     .bento-music-now-tag {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      font-size: .64rem;
+      gap: 5px;
+      font-size: .60rem;
       font-weight: 800;
-      letter-spacing: .06em;
+      letter-spacing: .05em;
       text-transform: uppercase;
       color: #7df2a6;
     }
     .bento-music-title {
-      font-size: 1.32rem;
-      font-weight: 850;
-      letter-spacing: -0.02em;
-      line-height: 1.16;
+      font-size: 1.14rem;
+      font-weight: 800;
+      letter-spacing: -0.018em;
+      line-height: 1.18;
       color: #ffffff;
-      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.65);
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
       display: -webkit-box;
       -webkit-line-clamp: 2;
       -webkit-box-orient: vertical;
@@ -4384,9 +4391,9 @@
       word-break: break-word;
     }
     .bento-music-artist {
-      font-size: .92rem;
-      font-weight: 650;
-      color: #d6dbea;
+      font-size: .82rem;
+      font-weight: 600;
+      color: #cfd5e6;
       text-shadow: 0 1px 6px rgba(0, 0, 0, 0.55);
       white-space: nowrap;
       overflow: hidden;
@@ -4394,22 +4401,22 @@
     }
     .bento-music-device {
       flex-shrink: 0;
-      padding: 3px 9px;
+      padding: 2.5px 8px;
       border-radius: 999px;
       background: rgba(255, 255, 255, 0.09);
       border: 1px solid rgba(255, 255, 255, 0.14);
       color: #e8ecf6;
-      font-size: .66rem;
+      font-size: .63rem;
       font-weight: 700;
       cursor: pointer;
-      max-width: 136px;
+      max-width: 124px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
     .bento-music-prog-track {
       width: 100%;
-      height: 5px;
+      height: 4.5px;
       border-radius: 999px;
       background: rgba(255, 255, 255, 0.16);
       overflow: hidden;
@@ -4421,71 +4428,75 @@
       background: #ffffff;
       transition: width .4s linear;
     }
-    /* Odak (Focus) Sekmesinde Uzaktan Okunabilir Dev Müzik Görünümü */
+    /* Odak (Focus) Sekmesinde Uzaktan Okunabilir Büyük Müzik Görünümü */
     body[data-theme="bento_dashboard"][data-bento-tab="focus"] .bento-music-card {
-      padding: 22px 24px;
+      padding: 18px 20px;
     }
     body[data-theme="bento_dashboard"][data-bento-tab="focus"] .bento-music-inner {
-      gap: 18px;
+      gap: 14px;
     }
     body[data-theme="bento_dashboard"][data-bento-tab="focus"] .bento-music-top {
-      gap: 20px;
+      gap: 16px;
     }
     body[data-theme="bento_dashboard"][data-bento-tab="focus"] .bento-music-art {
-      width: 120px;
-      height: 120px;
-      border-radius: 22px;
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.62);
+      width: 96px;
+      height: 96px;
+      min-width: 96px;
+      min-height: 96px;
+      max-width: 96px;
+      max-height: 96px;
+      border-radius: 18px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.58);
     }
     body[data-theme="bento_dashboard"][data-bento-tab="focus"] .bento-music-meta {
-      gap: 6px;
+      gap: 4px;
     }
     body[data-theme="bento_dashboard"][data-bento-tab="focus"] .bento-music-now-tag {
-      font-size: .74rem;
+      font-size: .68rem;
     }
     body[data-theme="bento_dashboard"][data-bento-tab="focus"] .bento-music-title {
-      font-size: clamp(1.85rem, 3.2vw, 2.55rem);
-      line-height: 1.1;
-      letter-spacing: -0.025em;
+      font-size: clamp(1.48rem, 2.5vw, 2.02rem);
+      line-height: 1.14;
+      letter-spacing: -0.022em;
       -webkit-line-clamp: 2;
     }
     body[data-theme="bento_dashboard"][data-bento-tab="focus"] .bento-music-artist {
-      font-size: clamp(1.08rem, 1.55vw, 1.35rem);
-      color: #e2e6f5;
+      font-size: clamp(0.95rem, 1.3vw, 1.15rem);
+      color: #dde2f2;
     }
     body[data-theme="bento_dashboard"][data-bento-tab="focus"] .bento-music-device {
-      font-size: .76rem;
-      padding: 5px 12px;
-      max-width: 190px;
+      font-size: .72rem;
+      padding: 4px 10px;
+      max-width: 170px;
     }
     body[data-theme="bento_dashboard"][data-bento-tab="focus"] .bento-music-prog-track {
-      height: 6.5px;
+      height: 5.5px;
     }
     body[data-theme="bento_dashboard"][data-bento-tab="focus"] .bento-eq {
-      height: 16px;
-      gap: 3px;
+      height: 14px;
+      gap: 2.5px;
     }
     body[data-theme="bento_dashboard"][data-bento-tab="focus"] .bento-eq span {
-      width: 3.5px;
+      width: 3px;
     }
     body[data-theme="bento_dashboard"][data-bento-tab="focus"] .bento-mbtn.play {
-      width: 56px;
-      height: 56px;
+      width: 50px;
+      height: 50px;
     }
     body[data-theme="bento_dashboard"][data-bento-tab="focus"] .bento-mbtn.play svg {
-      width: 26px;
-      height: 26px;
+      width: 23px;
+      height: 23px;
     }
     body[data-theme="bento_dashboard"][data-bento-tab="focus"] .bento-mbtn {
-      width: 44px;
-      height: 44px;
+      width: 40px;
+      height: 40px;
     }
     body[data-theme="bento_dashboard"][data-bento-tab="focus"] .bento-mbtn svg {
-      width: 24px;
-      height: 24px;
+      width: 22px;
+      height: 22px;
     }
     body[data-theme="bento_dashboard"][data-bento-tab="focus"] .bento-music-ctr-mid {
-      gap: 24px;
+      gap: 20px;
     }
     .bento-music-controls {
       display: flex;
