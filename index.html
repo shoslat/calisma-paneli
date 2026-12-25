@@ -4026,6 +4026,144 @@
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
     }
+    .bento-tl-right {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .bento-tl-defer-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      border: 1px solid rgba(210, 176, 255, 0.28);
+      background: rgba(210, 176, 255, 0.10);
+      color: #d2b0ff;
+      font-size: .74rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      transition: transform .12s ease, background .15s ease, border-color .15s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .bento-tl-defer-btn:hover {
+      background: rgba(210, 176, 255, 0.22);
+      border-color: rgba(210, 176, 255, 0.55);
+    }
+    .bento-tl-defer-btn:active { transform: scale(.88); }
+    .bento-multi-card {
+      width: min(390px, 94vw);
+      background: #111216 !important;
+      border: 1px solid rgba(255, 255, 255, 0.11) !important;
+      border-radius: 22px !important;
+      padding: 16px !important;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72);
+    }
+    .bento-multi-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .bento-multi-head h3 {
+      margin: 0;
+      font-size: .92rem;
+      font-weight: 800;
+      color: #ffffff;
+      letter-spacing: -0.01em;
+    }
+    .bento-multi-sub {
+      font-size: .70rem;
+      color: #8e94a4;
+      margin-top: 2px;
+    }
+    .bento-multi-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .bento-multi-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 11px;
+      border-radius: 14px;
+      background: #181a22;
+      border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+    .bento-multi-row.is-done {
+      background: rgba(125, 242, 166, 0.07);
+      border-color: rgba(125, 242, 166, 0.22);
+    }
+    .bento-multi-meta {
+      min-width: 0;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .bento-multi-name {
+      font-size: .80rem;
+      font-weight: 750;
+      color: #f4f6fc;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .bento-multi-val {
+      font-size: .68rem;
+      color: #8f95a6;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .bento-multi-acts {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .bento-multi-chk {
+      width: 30px;
+      height: 30px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: #21242f;
+      color: #cfd5e6;
+      font-size: .78rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-grid;
+      place-items: center;
+      transition: transform .12s ease, background .15s ease;
+    }
+    .bento-multi-chk.done {
+      background: #7df2a6;
+      border-color: #7df2a6;
+      color: #06180d;
+    }
+    .bento-multi-chk:active { transform: scale(.9); }
+    .bento-multi-move {
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(210, 176, 255, 0.34);
+      background: rgba(210, 176, 255, 0.14);
+      color: #e2ccff;
+      font-size: .70rem;
+      font-weight: 750;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform .12s ease, background .15s ease;
+    }
+    .bento-multi-move:hover { background: rgba(210, 176, 255, 0.24); }
+    .bento-multi-move:active { transform: scale(.94); }
 
     /* Kart 3: Haftalık Ritim (Taralı + Lavanta/Sarı Bar Grafik) */
     .bento-rhythm-kpi {
@@ -5546,6 +5684,20 @@
         <button type="button" id="splitDestOtherDaysBtn" class="pill-btn primary" style="min-height:40px; width:100%; font-size:.82rem;" onclick="confirmSplitToOtherDays()">📅 Seçili Diğer Günlere Dağıt</button>
         <button type="button" id="splitDestNextSessionBtn" class="mini-action-btn cyan-btn" style="width:100%; padding:9px 12px; font-size:.76rem;" onclick="confirmSplitToNextSession()">⏭️ Bugün Sonraki Oturuma At</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Modal: Bento Çoklu Ders Oturum Yönetimi -->
+  <div class="report-modal" id="bentoMultiSessionModal" onclick="if(event.target === this) closeBentoMultiSessionModal()">
+    <div class="bento-multi-card">
+      <div class="bento-multi-head">
+        <div>
+          <h3 id="bentoMultiTitle">Oturumdaki Dersler</h3>
+          <div class="bento-multi-sub" id="bentoMultiSub">İstediğin dersi sonraki oturuma aktar veya tek tek onayla</div>
+        </div>
+        <button type="button" class="bento-icon-btn" style="width:30px; height:30px; font-size:.78rem;" onclick="closeBentoMultiSessionModal()">✕</button>
+      </div>
+      <div class="bento-multi-list" id="bentoMultiList"></div>
     </div>
   </div>
 
@@ -8182,22 +8334,40 @@
         const isViewingToday = isViewingTodayDay(dayIdx, nowObj);
 
         const shiftedOutSlots = new Set();
+        const remainingDefer = {};
+        Object.keys(deferredLessonsMap || {}).forEach(k => {
+          const v = deferredLessonsMap[k];
+          if (typeof v === "number" && v > 0) remainingDefer[k] = v;
+          else if (v === true) remainingDefer[k] = 1;
+        });
+
         for (let i = 0; i < S - 1; i++) {
           const g = groups[i];
           if (g.length === 0) continue;
           const slotEndM = oturumSlots[i].endM;
           const isSessionExpired = isViewingToday && (nowMin >= slotEndM);
-          const doneItems = g.filter(item => isTaskPartDone(item.lessonIdx, dayIdx, item.partType));
-          const undoneItems = g.filter(item => !isTaskPartDone(item.lessonIdx, dayIdx, item.partType));
 
-          if (undoneItems.length > 0) {
-            const hasManualDefer = undoneItems.some(u => deferredLessonsMap[`${dayIdx}_${u.lessonIdx}_${u.partType || "full"}`]);
-            if (isSessionExpired || hasManualDefer) {
-              groups[i] = doneItems;
-              groups[i + 1] = [...undoneItems, ...groups[i + 1]];
-              if (doneItems.length === 0) {
-                shiftedOutSlots.add(i);
-              }
+          const toMove = [];
+          const toStay = [];
+          for (let j = 0; j < g.length; j++) {
+            const item = g[j];
+            const key = `${dayIdx}_${item.lessonIdx}_${item.partType || "full"}`;
+            const isDone = isTaskPartDone(item.lessonIdx, dayIdx, item.partType);
+            if ((remainingDefer[key] || 0) > 0) {
+              remainingDefer[key]--;
+              toMove.push(item);
+            } else if (isSessionExpired && !isDone) {
+              toMove.push(item);
+            } else {
+              toStay.push(item);
+            }
+          }
+
+          if (toMove.length > 0) {
+            groups[i] = toStay;
+            groups[i + 1] = [...toMove, ...groups[i + 1]];
+            if (toStay.length === 0) {
+              shiftedOutSlots.add(i);
             }
           }
         }
@@ -8572,7 +8742,9 @@
                 indices.forEach((idx, sPos) => {
                   const pt = (item.partTypes && item.partTypes[sPos]) ? item.partTypes[sPos] : "full";
                   if (!isTaskPartDone(idx, item.dayIdx, pt)) {
-                    deferredLessonsMap[`${item.dayIdx}_${idx}_${pt}`] = true;
+                    const k = `${item.dayIdx}_${idx}_${pt}`;
+                    const prevStep = typeof deferredLessonsMap[k] === "number" ? deferredLessonsMap[k] : (deferredLessonsMap[k] ? 1 : 0);
+                    deferredLessonsMap[k] = prevStep + 1;
                   }
                 });
                 saveDeferredMap();
@@ -13936,6 +14108,7 @@
       card.addEventListener("pointerdown", (e) => {
         if (e.pointerType === "mouse" && e.button !== 0) return;
         if (bentoTimelineDragActive) return;
+        if (e.target && e.target.closest(".bento-tl-defer-btn")) return;
         pointerId = e.pointerId;
         startX = e.clientX;
         startY = e.clientY;
@@ -13959,6 +14132,98 @@
       });
     }
 
+    function bentoDeferLessonOneStep(dayIdx, lessonIdx, partType, lessonLabel) {
+      const pt = partType || "full";
+      const k = `${dayIdx}_${lessonIdx}_${pt}`;
+      const prevStep = typeof deferredLessonsMap[k] === "number" ? deferredLessonsMap[k] : (deferredLessonsMap[k] ? 1 : 0);
+      deferredLessonsMap[k] = prevStep + 1;
+      saveDeferredMap();
+      buildDailySessions();
+      updateScheduleEngine(true);
+      renderBentoDashboard(true);
+      showSaveNote(`${lessonLabel || "Ders"} sonraki oturuma aktarıldı ⤵`);
+    }
+
+    function closeBentoMultiSessionModal() {
+      const modal = document.getElementById("bentoMultiSessionModal");
+      if (modal) modal.classList.remove("open");
+    }
+
+    function openBentoMultiSessionModal(item, activeDay, hasNextOturum) {
+      const modal = document.getElementById("bentoMultiSessionModal");
+      const titleEl = document.getElementById("bentoMultiTitle");
+      const subEl = document.getElementById("bentoMultiSub");
+      const listEl = document.getElementById("bentoMultiList");
+      if (!modal || !listEl || !item) return;
+
+      const indices = Array.isArray(item.allLessonIndices) && item.allLessonIndices.length > 0
+        ? item.allLessonIndices
+        : (typeof item.lessonIdx === "number" ? [item.lessonIdx] : []);
+      const pTypes = Array.isArray(item.partTypes) ? item.partTypes : [];
+      const names = Array.isArray(item.lessonNames) ? item.lessonNames : [];
+      const vals = Array.isArray(item.rawVals) ? item.rawVals : [];
+
+      if (titleEl) titleEl.textContent = `${item.name || "Oturum"} · ${item.start || ""}–${item.end || ""}`;
+      if (subEl) subEl.textContent = hasNextOturum
+        ? "İstediğin dersi tek dokunuşla sonraki oturuma aktar veya onayla"
+        : "Bu oturumdaki dersleri tek tek onaylayabilirsin";
+
+      listEl.innerHTML = "";
+      indices.forEach((lIdx, pos) => {
+        const pt = pTypes[pos] || "full";
+        const lName = names[pos] || getLessonName(lIdx);
+        const lVal = vals[pos] || getCellValue(lIdx, activeDay) || "";
+        const isSubDone = isTaskPartDone(lIdx, activeDay, pt);
+
+        const row = document.createElement("div");
+        row.className = "bento-multi-row" + (isSubDone ? " is-done" : "");
+
+        const meta = document.createElement("div");
+        meta.className = "bento-multi-meta";
+        const nm = document.createElement("div");
+        nm.className = "bento-multi-name";
+        nm.textContent = lName;
+        const vl = document.createElement("div");
+        vl.className = "bento-multi-val";
+        vl.textContent = lVal || "Görev";
+        meta.append(nm, vl);
+
+        const acts = document.createElement("div");
+        acts.className = "bento-multi-acts";
+
+        const chkBtn = document.createElement("button");
+        chkBtn.type = "button";
+        chkBtn.className = "bento-multi-chk" + (isSubDone ? " done" : "");
+        chkBtn.textContent = "✓";
+        chkBtn.title = isSubDone ? "Onayı kaldır" : "Bu dersi tamamla";
+        chkBtn.addEventListener("click", () => {
+          const nextDone = !isTaskPartDone(lIdx, activeDay, pt);
+          setTaskPartDone(lIdx, activeDay, pt, nextDone, item.start, item.end);
+          renderBentoDashboard(true);
+          showSaveNote(nextDone ? `${lName} tamamlandı ✓` : `${lName} onayı kaldırıldı`);
+          closeBentoMultiSessionModal();
+        });
+        acts.appendChild(chkBtn);
+
+        if (hasNextOturum) {
+          const moveBtn = document.createElement("button");
+          moveBtn.type = "button";
+          moveBtn.className = "bento-multi-move";
+          moveBtn.textContent = "⤵ Sonraki";
+          moveBtn.title = `${lName} dersini sonraki oturuma aktar`;
+          moveBtn.addEventListener("click", () => {
+            closeBentoMultiSessionModal();
+            bentoDeferLessonOneStep(activeDay, lIdx, pt, lName);
+          });
+          acts.appendChild(moveBtn);
+        }
+
+        row.append(meta, acts);
+        listEl.appendChild(row);
+      });
+
+      modal.classList.add("open");
+    }
 
     function renderBentoDashboard(forceFull = false) {
       if (!window.__bentoEngineReady || !isBentoThemeActive()) return;
@@ -13983,7 +14248,7 @@
         bDaySel.value = mainDaySel.value;
       }
 
-      // 2. Bugünün Akışı Zaman Çizelgesi (Sürükle-Bırak Destekli)
+      // 2. Bugünün Akışı Zaman Çizelgesi (Sürükle-Bırak + Çoklu Ders Aktarma Destekli)
       const tlList = document.getElementById("bentoTimelineList");
       if (tlList && !bentoTimelineDragActive) {
         tlList.innerHTML = "";
@@ -13996,7 +14261,7 @@
         if (items.length === 0) {
           tlList.innerHTML = `<div style="padding:18px 10px; text-align:center; color:#7c8293; font-size:.74rem;">Bugün için planlanmış oturum yok · Hızlı Plan ile hemen ekleyebilirsin.</div>`;
         } else {
-          items.forEach(item => {
+          items.forEach((item, itemIdx) => {
             const sM = item.startM ?? timeToMinutes(item.start);
             const eM = item.endM ?? timeToMinutes(item.end);
             const isActive = curMin >= sM && curMin < eM;
@@ -14059,6 +14324,39 @@
 
               info.append(nm, sub);
 
+              const rightWrap = document.createElement("div");
+              rightWrap.className = "bento-tl-right";
+
+              const hasNextOturum = items.slice(itemIdx + 1).some(s => s.type === "oturum");
+              if (indices.length > 1 && hasNextOturum) {
+                const deferBtn = document.createElement("button");
+                deferBtn.type = "button";
+                deferBtn.className = "bento-tl-defer-btn";
+                deferBtn.textContent = "⤵";
+                deferBtn.title = "Bir dersi sonraki oturuma aktar";
+                deferBtn.setAttribute("aria-label", "Sonraki oturuma aktar");
+                deferBtn.addEventListener("click", (e) => {
+                  e.stopPropagation();
+                  const pTypes = Array.isArray(item.partTypes) ? item.partTypes : [];
+                  const names = Array.isArray(item.lessonNames) ? item.lessonNames : [];
+                  const undoneList = [];
+                  indices.forEach((lIdx, pos) => {
+                    const pt = pTypes[pos] || "full";
+                    if (!isTaskPartDone(lIdx, activeDay, pt)) {
+                      undoneList.push({ lIdx, pt, lName: names[pos] || getLessonName(lIdx) });
+                    }
+                  });
+                  // Biri zaten bittiyse tek kalan yapılmamış dersi direkt 1 dokunuşla sonraki oturuma at
+                  if (undoneList.length === 1 && indices.length > 1) {
+                    const u = undoneList[0];
+                    bentoDeferLessonOneStep(activeDay, u.lIdx, u.pt, u.lName);
+                  } else {
+                    openBentoMultiSessionModal(item, activeDay, hasNextOturum);
+                  }
+                });
+                rightWrap.appendChild(deferBtn);
+              }
+
               const statusEl = document.createElement("span");
               if (item.done) {
                 statusEl.className = "bento-tl-status done";
@@ -14075,9 +14373,10 @@
                 statusEl.textContent = "Bekliyor";
               }
 
-              card.append(info, statusEl);
+              rightWrap.appendChild(statusEl);
+              card.append(info, rightWrap);
               card.addEventListener("click", (e) => {
-                if (Date.now() < bentoSuppressTlClickUntil || (e.target && e.target.closest(".bento-tl-grip"))) return;
+                if (Date.now() < bentoSuppressTlClickUntil || (e.target && (e.target.closest(".bento-tl-grip") || e.target.closest(".bento-tl-defer-btn")))) return;
                 if (indices.length === 0) return;
                 const pTypes = Array.isArray(item.partTypes) ? item.partTypes : [];
                 const targetDone = !item.done;
