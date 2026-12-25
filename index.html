@@ -4997,6 +4997,7 @@
             <button type="button" class="bento-act-btn yellow" id="bentoSwToggleBtn" onclick="toggleSw()">▶ Başlat</button>
             <button type="button" class="bento-act-btn" id="bentoBreakToggleBtn" onclick="bentoToggleBreakBtn()">☕ Mola</button>
             <button type="button" class="bento-act-btn mint" id="bentoCompleteTaskBtn" onclick="bentoCompleteActiveTask()">✓ Tamamla</button>
+            <button type="button" class="bento-act-btn icon-only" id="bentoPipSwBtn" title="Yüzen Kronometre (PiP) Penceresini Aç" aria-label="Yüzen Kronometre" onclick="bentoOpenPipStopwatch()"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="19" height="16" rx="2.5"/><rect x="11.5" y="11" width="7.5" height="6" rx="1.2" fill="currentColor" stroke="none"/></svg></button>
             <button type="button" class="bento-act-btn icon-only" title="Kronometreyi sıfırla" onclick="resetSw()">↺</button>
           </div>
 
@@ -13406,6 +13407,25 @@
         }
       }
       showSaveNote("✓ Bu oturum zaten tamamlandı");
+    }
+
+    function bentoOpenPipStopwatch() {
+      try {
+        if (typeof window.__yksOpenFloatingStopwatch === "function") {
+          window.__yksOpenFloatingStopwatch();
+          return;
+        }
+        const openBtn = document.getElementById("yksFloatSwOpenBtn") || document.getElementById("yksFloatSwHeaderBtn");
+        if (openBtn) {
+          openBtn.click();
+          return;
+        }
+        if (window.AndroidApp && typeof window.AndroidApp.openFloatingStopwatchNow === "function") {
+          window.AndroidApp.openFloatingStopwatchNow();
+          return;
+        }
+      } catch (e) {}
+      showSaveNote("⏱️ Yüzen kronometre (PiP) Android uygulamasında aktif");
     }
 
     var BENTO_SVG = {

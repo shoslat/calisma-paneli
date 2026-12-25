@@ -2217,6 +2217,13 @@
     refreshOtaPanelUI();
   };
 
+  window.__yksOpenFloatingStopwatch = function() {
+    syncStopwatchToNative();
+    if (window.AndroidApp && typeof window.AndroidApp.openFloatingStopwatchNow === "function") {
+      window.AndroidApp.openFloatingStopwatchNow();
+    }
+  };
+
   function mountFloatingStopwatchButton() {
     if (!window.AndroidApp || typeof window.AndroidApp.openFloatingStopwatchNow !== "function") return;
     if (document.getElementById("yksFloatSwHeaderBtn")) return;
